@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import os, pathlib, shutil, sys
-url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v070.html').resolve().as_uri()
+url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v071.html').resolve().as_uri()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox'])
  for w,h in [(1366,768),(873,394),(390,844)]:
@@ -17,6 +17,14 @@ with sync_playwright() as pw:
    assert p.evaluate("document.getElementById('left').naturalWidth===document.getElementById('right').naturalWidth")
    assert p.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
    assert p.evaluate("getComputedStyle(document.querySelector('#left')).transform!==getComputedStyle(document.querySelector('#right')).transform")
+   before=p.locator('#left').get_attribute('src')
+   if touch:p.tap('#old')
+   else:p.click('#old')
+   assert 'v0.6.0' in p.inner_text('#old') and p.locator('#left').get_attribute('src')!=before
+   p.evaluate('document.querySelector("#left").decode()')
+   assert p.evaluate("document.getElementById('left').naturalWidth===document.getElementById('right').naturalWidth")
+   p.click('#old')
+   assert 'v0.7.0' in p.inner_text('#old') and p.locator('#left').get_attribute('src')==before
   p.click('#zoom')
   r=p.locator('#viewport').bounding_box()
   x,y=r['x']+.76*r['width'],r['y']+.6*r['height']

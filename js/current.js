@@ -336,6 +336,140 @@ function build(T,S,Y){
   }
   flare(end.x-f*6,end.y+11,-3,23,8,blue,.33*clamp(1-end.t/8));
  }
+ // Accent pass, v0.7.1. All samples come from the existing fixed-step clocks.
+ // Nothing is spawned here, even if the same frame is painted again in pause.
+ const violet=[.51,.23,1.39],frost=[.58,1.06,1.52];
+ function pin(x,y,z,c,size,gain){
+   flare(x,y,z,2.32*size,.32*size,c,.96*gain);
+   flare(x,y,z,.24*size,1.17*size,ice,.86*gain);
+ }
+ // A curved sliver. Centre and edge have different widths and falloffs.
+ function fin(x,y,z,dx,dy,bend,w,c,g){
+   if(!safe(24)||g<.015)return;
+   const inv=1/Math.max(.1,Math.hypot(dx,dy)),nx=-dy*inv,ny=dx*inv;
+   for(let j=0;j<12;j++){
+     const t=j/11,q=4*t*(1-t),r=w*q*(1.34-t);
+     pair(x+dx*t+nx*bend*q,y+dy*t+ny*bend*q,z,nx*r,ny*r,c,q*g,t,0,.35);
+     if(j)quad();
+   }
+ }
+ function edgeAccents(a){
+   const path=vfx.history.get(a),span=a.to-a.from;
+   if(!path||Math.abs(span)<.045)return;
+   const f=a.face,x=a.x+f*a.sx,y=Y-a.y-a.sy+1;
+   const fade=a.live?0:a.fade/10,gain=clamp(Math.abs(span)*1.7)*(1-fade)**1.32;
+   const phase=path.age+fade*10,full=a.key.id==='charge',count=full?5:3;
+   if(a.thrust){
+     const tip=a.reach*(1-(1-a.u)**3)+6;
+     if(tip<12)return;
+     for(let s of [-1,1]){
+       const h=8.3+sin(phase*.4+s)*1.6;
+       fin(x+f*tip,y-2+s*1.3,2,-f*(tip-9),s*h,f*s*4.3,1.01,cyan,gain);
+       fin(x+f*(tip-1),y-2+s*2.6,-2,-f*(tip*.51),s*h*1.18,f*s*2.7,.78,violet,.76*gain);
+       loop(x+f*(tip*.6),y-2,-2,4,h*1.44,s*1.6+phase*.28,2.28,-.36*f,.64,frost,gain*.96,6);
+     }
+     pin(x+f*tip,y-2,4,cyan,4.6,gain);
+     return;
+   }
+   // Satellite arcs peel off behind the moving blade. Leave a dark gap
+   // around its white rim, and dissolve the satellites before the deck.
+   const sign=Math.sign(span),radius=a.reach;
+   for(let k=0;k<count;k++){
+     const outside=k!==1,side=outside?1:-1;
+     const h0=[.04,.16,.45,.07,.59][k],h1=[.75,.89,.99,.41,.94][k];
+     const base=[8,-12,10,15,18][k],clr=k===1?icy:k===2?frost:violet;
+     if(!safe(46))break;
+     for(let j=0;j<=22;j++){
+       const t=j/22,u=h0+(h1-h0)*t,theta=a.from+span*(fade*.59+(1-fade*.59)*u);
+       const nx=f*cos(theta),ny=-sin(theta),b=sin(PI*t);
+       const r=radius+base+side*((1-t)*(k===2?8:6)+fade*8+sin(t*4+phase*.27+k)*1.4);
+       const xx=x+r*nx-f*(1-u)*(a.key.id==='dash'?10:2),yy=y+r*ny;
+       const m=gain*smooth((yy-S.level.floor(xx)-.3)/4)*(.69+.31*b);
+       const w=(k===0?1.47:k===1?.72:.64)*b*(a.heavy?1.37:1);
+       pair(xx,yy,-1-k*.45,nx*w,ny*w,clr,m*b*(k===1?.76:1.13),t,0,.32);
+       if(j)quad();
+     }
+   }
+   // Stagger the accents by angular distance swept. Detached facets move
+   // tangentially, then drift away from the blade on the way out.
+   const n=full?19:a.heavy?14:10;
+   for(let k=0;k<n;k++){
+     const h=(k+.44+.21*sin(k*37))/n,ph=k*2.399;
+     const t=clamp((1-h)*Math.abs(span)*.61+.74*fade);
+     const angle=a.from+span*h+sign*t*.25;
+     const r=radius+5+(5+sin(ph)*4)+t*(7+4*cos(ph));
+     const nx=f*cos(angle),ny=-sin(angle);
+     const px=x+r*nx,py=y+r*ny;
+     const g=gain*smooth((py-S.level.floor(px)-.35)/6)*(.86+.14*cos(ph));
+     if(g<.026)continue;
+     const len=(5+4*sin(ph))*(a.heavy?1.54:1.22);
+     const dx=-sign*f*ny*len+nx*2.3,dy=sign*f*nx*len+ny*2.3;
+     stroke(px,py,2,dx,Math.max(dy,S.level.floor(px)-py+.28),.4+.32*(k%3===0),k%2?cyan:ice,g);
+     if(k%4===1)pin(px,py,2,frost,1.6,g);
+   }
+ }
+ function streamAccents(){
+   const a=vfx.track;
+   if(a.length<2)return;
+   const p=a.at(-1),f=p.face,air=!p.ground,launch=clamp((a.length-1)*.34);
+   const gain=launch*(1-clamp(p.t/10))**2;
+   if(gain<.01)return;
+   const x=p.x-f*7,y=p.y;
+   // Separate the high wake from the low one. The character and everything
+   // ahead of the leading foot stay clear, even on a sustained auto-dash.
+   const t=p.index*.38;
+   for(let k=0;k<4;k++){
+     const s=k%2?-1:1,top=s>0,swirl=sin(t+k*2.32);
+     const dy=top?10.6+swirl*3:air?-12+swirl*4:-2+swirl;
+     const z=-2-k*.63,yy=y+(top?15:air?7:4),xx=x-f*(3+2*k);
+     const len=(k<2?51:34)+6*swirl;
+     fin(xx,yy,z,-f*len,dy,f*s*(k<2?-3.4:2.8),k<2?1.2:.84,k<2?cyan:violet,gain*(k<2?.83:1.06));
+   }
+   for(const v of a){
+     const u=v.t/15,h=v.index*2.399;
+     const g=gain*(1-u)*(.45+.55*sin(u*PI));
+     const x0=v.x-f*(8+u*(9+4*sin(h))),y0=v.y+10+sin(h)*(9+8*u);
+     if(y0>S.level.floor(x0)+1.7){
+       stroke(x0,y0,-1.6,-f*(8+6*cos(h)),sin(h)*3,.51,v.index%3?icy:violet,g*1.09);
+       if(v.index%4===0)pin(x0,y0,-1,ice,1.38,g);
+     }
+     if(!v.ground||v.index%3||u>.7)continue;
+     // Small, staggered sheets of water split off the trailing boot.
+     const q=u/.7,rx=v.x-f*(6+13*q),ry=v.y+.45;
+     const height=(8+3*cos(h))*sin(q*2.7+.14),r=gain*(1-q);
+     fin(rx,ry,1,-f*(5+13*q),height,f*1.83,.92,frost,r);
+     stroke(rx-f*(6+13*q),ry+height,2,-f*3.6,1.5,.56,ice,r);
+   }
+   if(!air){
+     flare(x-11*f,y+.56,1,22,1.1,cyan,gain*.95);
+     stroke(x,y+.97,1,-f*41,.38,.44,ice,gain*.93);
+   }
+ }
+ function waveAccents(o,fx){
+   const {x,y,f,type,id}=o,u=clamp((o.t-1)/o.life),d=1-u,e=1-d*d;
+   if((type==='dash'||type==='airdash')&&fx('rush')){
+     const r=(type==='dash'?15:20)*e+5;
+     for(let k=0;k<2;k++){
+       loop(x-f*(5+12*e),y,-4,r*.44,r,k*PI+.16+u*1.2,2.04,-f*.52,.88,k?frost:violet,d*.92,5);
+     }
+   }else if(type==='skim'&&fx('stroke')){
+     for(let k=0;k<6;k++){
+       const dx=f*(7+k*4.9)*(.39+e),dy=(5+(k%3)*5)*(.43+e*.86);
+       fin(x+dx*e*.36,y+.3,2,dx,dy,f*2.5,.91,k%2?ice:cyan,d*d);
+     }
+   }else if((type==='hit'||type==='kill'||type==='cut')&&fx('impact')){
+     const burst=o.burst||type==='kill',cool=type==='cut';
+     for(let k=0;k<(burst?9:5);k++){
+       const phi=(k*.618+id*.37)%1,theta=phi*3-.83,s=sin(theta),c=f*cos(theta);
+       const radius=(11+e*(burst?32:21))*(1+.22*sin(k*5));
+       const X=x+c*radius,Y0=y+s*radius-.059*o.t*o.t;
+       if(Y0<S.level.floor(X)+.48)continue;
+       const len=(5+12*d)*(.87+.32*cos(k*4)),g=d*d;
+       stroke(X,Y0,3,-c*len,-s*len,.69,k%3===0?ice:cool?cyan:gold,1.2*g);
+       if(k%3===1)pin(X,Y0,3,cool?cyan:gold,2.3,g);
+     }
+   }
+ }
  function impact(o){
    const {type,x,y,f,t,life,big,id}=o;
    const u=(t-1)/life,d=1-u,e=1-d*d,glint=Math.max(0,1-u*2.63)**1.55;
@@ -480,6 +614,11 @@ function build(T,S,Y){
      }
    }
    debris(fx);
+   if(fx('extra')){
+     if(fx('rush'))streamAccents();
+     if(fx('stroke'))for(const a of A.arcs)edgeAccents(a);
+     for(const o of vfx.waves)waveAccents(o,fx);
+   }
    mesh.visible=v>0;
    geo.setDrawRange(0,i);
    for(const b of Object.values(geo.attributes)){

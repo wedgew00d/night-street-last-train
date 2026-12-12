@@ -11,9 +11,10 @@ with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
  # Each side receives identical commands, timestamps, pose selection and RNG.
  intro=[{}]*42+[dict(right=True)]*42+[dict(right=True,dash=True,autoDash=True,attack=i==0 or i==24) for i in range(52)]
- for case,seq,frames in [('run',intro,[20,68,91]),('white',intro,[20,91]),('mob',route,[616])]:
+ charge=[dict(right=i<89,dash=i<89,autoDash=i<89,attack=i==1 or 25<=i<89) for i in range(110)]
+ for case,seq,frames in [('run',intro,[20,68,91]),('charge',charge,[109]),('white',intro,[91]),('mob',route,[616])]:
   touch=case=='mob'
-  for label,doc in [('a',sys.argv[1]),('b',sys.argv[2])]:
+  for label,doc in [('a',sys.argv[1]),('b',sys.argv[2]),('c',sys.argv[3])]:
    pg=browser.new_page(viewport={'width':873,'height':394} if touch else {'width':1152,'height':648},device_scale_factor=2.55 if touch else 1,is_mobile=touch,has_touch=touch)
    pg.on('pageerror',lambda e:errors.append(str(e)))
    pg.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)

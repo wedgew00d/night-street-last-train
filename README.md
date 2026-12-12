@@ -1,6 +1,6 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.7.0　2026-12-13　ローカル試遊版
+v0.7.1　2026-12-13　ローカル試遊版
 
 公開中の v0.6.0　[PC・通常ブラウザ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
 
@@ -8,17 +8,20 @@ v0.7.0　2026-12-13　ローカル試遊版
 
 ![高架下で最終列車と並走する主人公](comparison/frames/bmob616.webp)
 
-**v0.7.0 で遊ぶには** 単体の `Night-Street-Last-Train-v070.html` または ZIP 内の `source/index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+**v0.7.1 で遊ぶには** 単体の `Night-Street-Last-Train-v071.html` または ZIP 内の `source/index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
 
-## まずは B、V、H で見比べる
+## 主人公と演出を見比べる
 
 | 変更するもの | PC | ポーズ画面 | 選択肢 |
 |---|---|---|---|
 | キャラの描画 | B | キャラ描画 | 精細 v0.7 ／ ドット v0.6 |
 | アクションの演出 | V | アクション演出 | v0.6 ／ 旧版 v0.5 |
+| 斬撃の外周、後流、飛沫、命中の光片 | N | 追加エフェクト | ON ／ OFF |
 | 操作するキャラ | H | 操作キャラ | 主人公 ／ フードの男 |
 
-キャラ描画とアクション演出は独立しています。例えば、銀髪と服を精細に描きながら、ダッシュ時の残像と斬撃は旧版にできます。最初は精細キャラと v0.6 演出。B でドットに、さらに V で旧版の演出に戻せます。B・V と演出の個別4項目をブラウザに保存します。端末や URL、ローカルファイルの場所が変わった場合は設定が引き継がれないことがあります。
+初期設定は精細キャラで追加エフェクト ON。主人公で B を押してから H で切り替えると、女性は旧ドット版、フードの男は精細版で遊べます。女性の旧ドット版にも追加エフェクトが乗ります。キャラの見た目と演出を別々に選べます。
+
+B はキャラ別、V と N と演出の個別4項目は共通で保存します。以前と同じ場所で起動し、v0.7.0 の共通設定がある場合は両キャラの初期値として読みます。端末、URL、ファイルの場所を変えると設定が引き継がれないことがあります。操作キャラそのものは保存しません。
 
 ## 試し方
 
@@ -30,11 +33,12 @@ v0.7.0　2026-12-13　ローカル試遊版
 
 ### 演出を見比べる
 
+- N キーかポーズ画面の「追加エフェクト」で今回の追加分だけを切り替えます。足元から飛び散る水、ダッシュ後方の帯、斬撃の外周と細かな光片、命中の火花を見比べてください。V で旧版を選んでいる間は追加分も休止します。
 - PC は V キー、タッチは右上の一時停止 → 「アクション演出」で v0.5 相当と v0.6 を切り替え、ゲームに戻ります。照明や最終列車を維持したまま同じコースで比較できます。P は演出全体の切り替えです。
 - v0.6 では「セイバーの軌跡・溜め」「ダッシュの後流・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に切り替えられます。屈折は命中、撃破、溜め解放に付随する効果です。
 - 画質は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンを押して軽量 1×を選べます。画質は再読み込みで初期値に戻ります。
 - 旧版 v0.5 も引き続き選べます。選択した版と v0.6 の4項目は保存可能なブラウザで次回も維持します。旧版に切り替えても v0.6 の設定は失われません。
-- `Night-Street-Compare-v070.html` で同じ6場面を比較できます。最初は並列3倍。ドラッグすると同じ位置を重ねて比較でき、「1× 全体」で画面全体に戻ります。左は v0.6.0、右は v0.7.0 のゲームから撮影しました。
+- `Night-Street-Compare-v071.html` で同じ6場面を比較できます。左上の版番号を押すと、前回の精細版 v0.7.0 とドット版 v0.6.0 を切り替えます。右は今回の v0.7.1。並列では横顔と走りを3倍に、攻撃は外周が収まる倍率に調整。画面をドラッグすると左右を重ねて比較できます。
 
 ## バージョンと資料
 
@@ -47,7 +51,8 @@ v0.7.0　2026-12-13　ローカル試遊版
 | [LAST TRAIN v0.4.0](history/v040.md) | ネオン、雨、観覧車、冷却塔の描画改訂と画質設定 |
 | [LAST TRAIN v0.5.0](history/v050.md) | 最終列車、橋脚の影、動く光と反射、走行音、検証方法 |
 | [LAST TRAIN v0.6.0](history/v060.md) | 斬撃と溜め、ダッシュの後流、火花、局所的な屈折、描画負荷の検証 |
-| [LAST TRAIN v0.7.0](NOTES.md) | キャラの材質、髪と裾、手元の描写、旧版との比較 |
+| [LAST TRAIN v0.7.0](history/v070.md) | キャラの材質、髪と裾、手元の描写、旧版との比較 |
+| [LAST TRAIN v0.7.1](NOTES.md) | 女性の横顔と上着、攻撃とダッシュの周辺描写、キャラ別の設定保存 |
 
 ## 起動と操作
 
@@ -90,20 +95,21 @@ node test/play.cjs
 node test/rail.cjs
 node test/action.cjs
 node test/costume.cjs
-python3 test/modes.py Night-Street-Last-Train-v070.html
-python3 test/action.py Night-Street-Last-Train-v070.html
-python3 test/browser.py Night-Street-Last-Train-v070.html
-python3 test/render.py Night-Street-Last-Train-v070.html
-python3 test/passage.py Night-Street-Last-Train-v070.html
-python3 test/compare.py Night-Street-Compare-v070.html
+python3 test/modes.py Night-Street-Last-Train-v071.html
+python3 test/preferences.py Night-Street-Last-Train-v071.html
+python3 test/action.py Night-Street-Last-Train-v071.html
+python3 test/browser.py Night-Street-Last-Train-v071.html
+python3 test/render.py Night-Street-Last-Train-v071.html
+python3 test/passage.py Night-Street-Last-Train-v071.html
+python3 test/compare.py Night-Street-Compare-v071.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-画像を再撮影する場合と、旧キャラの出力を前版と照合する場合は前版の単体 HTML も使います。必要に応じて [v0.6.0 のソース](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の tools/build.py で生成してください。次のコマンドは同梱の比較用画像を更新します。
+比較画像を再撮影するときは、別途 v0.7.0 の単体 HTML と [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を用意します。次の例は旧ドット表示とフードの男の互換性を調べたあと、比較用の画像を更新します。
 
 ```sh
-python3 test/modes.py Night-Street-Last-Train-v070.html ../Night-Street-Last-Train-v060.html
-python3 tools/capture.py ../Night-Street-Last-Train-v060.html Night-Street-Last-Train-v070.html
+python3 test/modes.py Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v070.html
+python3 tools/capture.py ../Night-Street-Last-Train-v070.html Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v060.html
 python3 tools/build_compare.py
 ```

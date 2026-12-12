@@ -11,7 +11,7 @@ function track(list,look,reverse=false){
  if(look)actor.look=look;
  actor.lastX=p.x;Hero.actorStep(actor,sim);
  const types=new Set(),skills=new Set();
- let peakParticles=0,peakVertices=0,peakTriangles=0,frozen=0;
+ let accented=0,peakParticles=0,peakVertices=0,peakTriangles=0,frozen=0;
  for(let k=0;k<list.length;k++){
    const input=list[k],prev=sim.frame;
    TrainRun.step(sim,input);
@@ -39,13 +39,23 @@ function track(list,look,reverse=false){
        for(let i=0;i<b.itemSize*verts;i++)if(!Number.isFinite(b.array[i]))throw Error('invalid vertex at '+k);
      }
      for(let i=0;i<tri*3;i++)assert(mesh.index.array[i]<verts);
+     const base=key=>key!=='extra';
+     const vertsCopy=mesh.attributes.position.array.slice(0,verts*3);
+     v.draw(actor,p,base);
+     assert(v.state.vertices<=verts);
+     if(v.state.vertices<verts)accented++;
+     assert.deepEqual(mesh.attributes.position.array.slice(0,v.state.vertices*3),vertsCopy.slice(0,v.state.vertices*3));
+     v.draw(actor,p,k=>k==='extra');
+     assert(!v.mesh.visible&&v.lens.w===0);
      v.draw(actor,p,off);
      assert(!v.mesh.visible&&v.lens.w===0);
      v.draw(actor,p,on);
      assert.equal(v.state.vertices,verts);
+     assert.deepEqual(mesh.attributes.position.array.slice(0,verts*3),vertsCopy);
    }
    assert.deepEqual(pose0,[p.x,p.y,p.hp,p.vx,p.vy,p.atk?.id,p.atk?.f,p.charge,sim.hitstop,sim.clock]);
  }
+ assert(accented>0);
  assert(peakParticles<360&&peakVertices<16384&&peakTriangles<16384);
  if(reverse)assert(p.face===-1);
  console.log('PASS',look||'default',list.length,Array.from(skills).join('/'),peakParticles,'particles',peakVertices,'vertices',peakTriangles,'triangles');

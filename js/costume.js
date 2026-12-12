@@ -1,4 +1,4 @@
-// v0.7: paint only the actor in a 64 x 64 world-unit window, at 3 samples per unit.
+// v0.7.1: paint only the actor in a 64 x 64 world-unit window, at 3 samples per unit.
 // Screen, mirror and the old pixel-art VFX share one mesh. No changes to pose time.
 (function(G){
 'use strict';
@@ -6,7 +6,8 @@ const W=192,H=192,N=W*H,ox=96,oy=168;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, mix=(a,b,t)=>a+(b-a)*t;
 const glsl=`
 uniform sampler2D tSuit,tForm; uniform vec3 uCam;
-uniform float uSuit,uFlash,uEdge;
+uniform float uSuit,uFlash,uEdge,uAlign;
+uniform vec2 uPortrait,uRes;
 uniform vec4 uSegment;
 vec3 energy(vec2 position){
   vec2 delta=uSegment.zw-uSegment.xy;
@@ -61,6 +62,10 @@ vec3 dress(vec4 s,vec4 m){
   vec3 base=s.rgb*diff + vec3(.012,.03,.055)*uSee*(1.-s.b);
   vec3 shine=spec+uRim*e*edge*mix(.53,.96,g);
   vec3 c=base+shine/(1.+1.48*shine) + m.a*s.rgb;
+  if(m.b<.001){
+    vec3 portraitLight=vec3(.78,.76,.79)+diff*.242;
+    c=s.rgb*portraitLight+.09*shine*min(1.,s.r*1.6);
+  }
   return mix(c,vec3(.65,.91,1.24)*(.73+.4*s.b),uFlash);
 }`;
 function ramp(gloss,emission,...colors){
@@ -81,29 +86,37 @@ const ink=ramp(18,0,0x101328,0x11142b,0x222a43,0x343854),
   frost=ramp(170,0,0x8e9dc4,0xb8ccea,0xe1f0ff,0xffffff),
   led=ramp(58,171,0x166680,0x2ca5bc,0x4fe7ff,0xd1fcff),
   pin=ramp(132,60,0x692a2a,0xbe5e29,0xffad42,0xffe091);
-// Heads are indexed miniature drawings, with a dark eye socket under the fringe.
-// The hair tie attaches to the first simulated point of the ponytail.
+// Profiles are drawn on a stable pixel grid. Reserve gloss 0 for the face:
+// reduce coloured spill on the cheek and keep the pupil and lash dark.
+const skinPaint=ramp(0,0,0xbf6568,0xf59c89,0xffc7ab,0xffe1c3);
+const detail=ramp(0,0,0x271735,0x573553,0x985680,0xc07071,0x244988,0x50b5e1,0x94fbff,0xfffcf7);
+const silver=ramp(102,0,0x323058,0x68688f,0x9fa8c9,0xd2d9f0,0xfdfbff);
 const girl=[
-'.......nnnnnn........',
-'.....nllwwwllln......',
-'...nllwwwwwwwllln....',
-'..nllwwwllllwwllln...',
-'.nnllwllllllhllwlln..',
-'.nhlllllhlllhlllwlln.',
-'rnhhllllhlllhhlhllln.',
-'Rnhhlllhhllhnhlhhllln',
-'rnhhlhlhlllhshhlnhhl.',
-'.nhhhhlhllhhsSnhsnnl.',
-'.nhhnnhhlhhSsSSsnshn.',
-'.nnhjJnhlhSSSnniins..',
-'..nnjnhhhhsSSSoWcS...',
-'..nnnhhhhsSSSssSSS...',
-'...nnhhnhsSSSSSSSSs..',
-'....nnnnsSSSSSSSSs...',
-'.....nnnsSSSSssSs....',
-'......nsssSSSSSSs....',
-'........sssssSSs.....',
-'........ss..sss......'];
+'..........nnnnnn..........',
+'.......nnnllllllnnn.......',
+'.....nnllwwwwwwlllhn......',
+'....nllwwwwwwwwwwllln.....',
+'...nllwwllllllwwwllhln....',
+'..nhllllllhlwllhwllhlhn...',
+'..nhllhlllhllwllhllhlln...',
+'.nhlllhlhlhllwwllhlhhlln..',
+'.nhllhhlllhhlhllhhllnhln..',
+'.nhhlhlllhhlhnlhhshlhnhln.',
+'.nhhhhllhhnlhnhhspnshlnhn.',
+'.nhhhhhlhnhlhshspppaanhn..',
+'..nhhnhlhnlhhsspuuuuuph...',
+'..nhnnhhhhlhspukkiiikup...',
+'..nhjmnhhhlhspuuWdWikup...',
+'...ndJjnhlhsspuuWbdduup...',
+'...nnhhnnhhspuuuWcbdWuuu..',
+'....nnhhnnhspuuuspppuup...',
+'.....nnhhnhpspppuuuuupp...',
+'......nnnnhsspuuuuurrp....',
+'........nhnssspuuuuuup....',
+'........nhnpsssppuup......',
+'.........nnassssppp.......',
+'..........saass...........',
+'..........ssss............'];
 const cowl=[
 '.........nnnnnn........',
 '.......nhhhllllnn......',
@@ -125,7 +138,10 @@ const cowl=[
 '...nnnhhnnniissssss....',
 '.....nnnnnniiissss.....',
 '.......nnnniiiiss......'];
-const faces=[{n:hair[0],h:hair[1],l:hair[2],w:hair[3],s:skin[2],S:skin[3],i:ink[0],o:ink[1],W:frost[3],c:led[1],r:scarf[2],R:scarf[3],j:metal[1],J:led[2]},
+const faces=[{
+ n:silver[0],h:silver[1],l:silver[3],w:silver[4],j:metal[0],m:metal[2],J:led[2],
+ a:skinPaint[0],s:skinPaint[1],p:skinPaint[2],u:skinPaint[3],
+ i:detail[0],k:detail[0],r:detail[3],d:detail[4],b:detail[5],c:detail[6],W:detail[7]},
  {n:silk[0],h:silk[1],l:silk[2],w:silk[3],i:ink[0],s:skin[1],S:skin[2]}];
 
 function build(T,u){
@@ -135,7 +151,7 @@ function build(T,u){
     t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
     return {value:t};
   }
-  u.tSuit=tex(base);u.tForm=tex(form);u.uSuit={value:0};u.uFlash={value:0};
+  u.uPortrait={value:new T.Vector2()};u.uAlign={value:0};u.tSuit=tex(base);u.tForm=tex(form);u.uSuit={value:0};u.uFlash={value:0};
   let f=1,fine=false;
   u.uEdge={value:0};u.uSegment={value:new T.Vector4()};
   function begin(active,stroke){fine=stroke;u.uEdge.value=0;u.uSuit.value=0;u.uFlash.value=0;if(active)base.fill(0);}
@@ -169,15 +185,67 @@ function build(T,u){
   function spot(x,y,r,p,c=-1){band(x,y,x,y,r,r,p,c)}
   function seam(x,y,X,Y,r,p,c){band(x,y,X,Y,r,r,p,c)}
   function portrait(x,y,male){
-    const pic=male?cowl:girl,pal=faces[+male],mx=male?11:10;
+    const pic=male?cowl:girl,pal=faces[+male],mx=male?11:12,my=male?10:14;
     const sx=Math.round(3*x),sy=Math.round(3*y);
+    u.uPortrait.value.set(f*sx/3,sy/3);
     for(let j=0;j<pic.length;j++){
       const row=pic[j];
       for(let i=0;i<row.length;i++){
         const color=pal[row[i]];if(!color)continue;
-        put(ox+f*(sx+i-mx),oy+sy+j-10,color,(i-mx)*.079,(j-10)*.082);
+        put(ox+f*(sx+i-mx),oy+sy+j-my,color,(i-mx)*(male?.079:.052),(j-(male?10:12))*(male?.082:.051));
       }
     }
+  }
+  // One continuous fitted jacket, parameterised in shoulder-to-hip space.
+  // A spline defines the outline. Continuous normals are independent of the
+  // quantised cel ramp so there are no intersecting lobes on the front.
+  const edgeCurve=[1.38,2.14,2.62,3.10,3.67,4.32,4.87,5.2,5.36,5.34,5.18,4.84,4.23,3.22,2.54,2.34,2.29,2.25];
+  function profile(q){
+    const u=clamp((q+1)*2,0,16.99),i=Math.floor(u),t=u-i;
+    const a=edgeCurve[Math.max(0,i-1)],b=edgeCurve[i],c=edgeCurve[i+1],d=edgeCurve[Math.min(i+2,17)];
+    return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+  }
+  const jacket=ramp(60,0,0x3c405e,0x676885,0x989abd,0xd3d5e5,0xf6f2ea,0xfff9ef);
+  function coat(A,sk){
+    const [sx,sy]=sk.sh,tx=(sk.hipX-sx)/10,ty=(sk.hipY-sy)/10;
+    const lag=A.chest,ax=A.pose.x+f*(mix(sk.hipX,sx,.7)+4),ay=A.pose.y-1+mix(sk.hipY-1,sy+1,.7);
+    const dx=lag.init?clamp(f*(lag.x-ax)*.10,-.24,.24):0;
+    const dy=lag.init?clamp((lag.y-ay)*.16,-.44,.44):0;
+    const X=Math.round(sx*3),Y=Math.round(sy*3);
+    for(let y=Y-25;y<=Y+28;y++)for(let x=X-27;x<=X+27;x++){
+      const rx=x/3-sx,ry=y/3-sy;
+      const u=rx*ty-ry*tx,v=rx*tx+ry*ty;
+      if(v<-.96||v>6.96)continue;
+      const back=-2.57+.31*Math.max(v,0)/7+.55*Math.max(-v,0);
+      if(u<back)continue;
+      const t=clamp((u-.35)/3.4,0,1)*clamp(1-((v-3.3)/4.25)**2,0,1);
+      const q=v-dy*t;
+      const front=profile(q)+dx*t;
+      if(u>front)continue;
+      const l=u-back,r=front-u,hem=6.86-v-.14*u;
+      if(hem<0)continue;
+      const wrap=clamp((u-.74)/3.7,0,1);
+      const nx=clamp((u-.6)*.20-.19,-.88,.86);
+      const ny=clamp((q-3.36)*(.14+.19*wrap),-.83,.9);
+      const shade=q-.24*Math.max(u,0)+.24*Math.max(-u,0);
+      let c=jacket[3];
+      if(shade<2.8)c=jacket[4];
+      if(shade<1.97&&u>2.5&&q>1.1)c=jacket[5];
+      if(q>4.44+.47*wrap-.12*Math.max(0,r-1))c=jacket[2];
+      if(q>5.33-.25*Math.max(0,r-1)&&u>.7)c=jacket[1];
+      if(l<1.05||u<-.85&&v>2.45)c=jacket[2];
+      if(l<.45||v<-.68||r<.29)c=jacket[1];
+      if(v<.34-.24*u)c=navy[1];
+      if(hem<.81)c=navy[1];
+      if(hem<.34)c=ink[1];
+      if(l<.47&&hem<2.15)c=navy[1];
+      if(u>1.08&&Math.abs(u-1.8+.14*v)<.17&&v<1.8)c=metal[2];
+      put(ox+f*x,oy+y,c,nx*ty+ny*tx,-nx*tx+ny*ty);
+    }
+    // The stand collar belongs to the jacket, so it tips with the torso.
+    const Xc=sx-tx*.89,Yc=sy-ty*.89;
+    seam(Xc-ty*2.06,Yc+tx*2.06,Xc+ty*1.72,Yc-tx*1.72,.72,navy,1);
+    spot(Xc+ty*1.45,Yc-tx*1.45,.34,led,2);
   }
   function paint(A,sk,flash){
     const h=A.pose,male=!!A.look;
@@ -268,7 +336,7 @@ function build(T,u){
     band(hx,hy,sx,sy,2.18,2.76,navy);
     band(sx,sy,kx,ky,1.53,1.25,skin);
     leg(sk.legF,true);
-    const midX=mix(hx,sx,.43),midY=mix(hy,sy,.43);
+
     if(male){
       band(hx-.7,hy+2.9,sx,sy,2.75,3.02,silk);
       stream(A.tailA,false);
@@ -286,22 +354,13 @@ function build(T,u){
       seam(hx-1.9,hy-.7,hx+1.82,hy-1.23,.71,ink,1);
       spot(hx-.9,hy-1.05,.58,metal);
       spot(hx+.19,hy-1.07,.28,pin,2);
-      // The original spring follows the upper jacket. Limit its movement so
-      // that the seam stays joined when a dash stops.
-      const bx=mix(hx,sx,.71)+3+A.chest.ox*f*.56,by=mix(hy,sy,.71)+A.chest.oy*.54;
-      band(midX,midY,sx,sy,2.29,2.69,pearl);
-      band(sx+1.19,sy+.92,bx,by,1.49,2.28,pearl);
-      band(midX+.46,midY,bx,by+.45,1.52,1.85,pearl);
-      seam(midX-2,midY+1.13,midX+2.12,midY+1.05,.52,navy,0);
-      seam(midX-1.51,midY+.53,midX+.34,midY+.48,.27,metal,3);
-      seam(sx-1.9,sy-1.23,sx+1.93,sy-.73,.86,navy,1);
-      spot(sx+1.36,sy-.63,.4,led,2);
+      coat(A,sk);
     }
     portrait(kx,ky,male);
     arm(sk.armF,true);
     if(!male){
-      spot(kx-3.19,ky-1.6,.84,scarf);
-      spot(kx-3.29,ky-1.96,.41,scarf,3);
+      spot(kx-3.6,ky-1.83,.85,scarf);
+      spot(kx-3.7,ky-2.1,.4,scarf,3);
     }
     if(sk.blade&&fine){
       const b=sk.blade,dx=Math.cos(b.ang),dy=Math.sin(b.ang);
@@ -325,7 +384,7 @@ function build(T,u){
         }
       }
     }
-    u.uSuit.value=1;u.uFlash.value=flash?1:0;
+    u.uAlign.value=male?0:.25/192;u.uSuit.value=1;u.uFlash.value=flash?1:0;
     u.tSuit.value.needsUpdate=u.tForm.value.needsUpdate=true;
     return fine;
   }

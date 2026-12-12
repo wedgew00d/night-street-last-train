@@ -7,8 +7,8 @@ import sys
 source = Path(__file__).resolve().parents[1] / 'comparison'
 scenes = json.loads((source / 'scenes.json').read_text(encoding='utf-8'))
 images = {}
-for _, _, _, left, right in scenes:
-    for name in (left, right):
+for _, _, _, left, right, classic in scenes:
+    for name in (left, right, classic):
         if name in images:
             continue
         suffix, mime = ('jpg', 'jpeg') if name == 'orig' else ('webp', 'webp')
@@ -17,6 +17,6 @@ for _, _, _, left, right in scenes:
 template = (source / 'viewer.template.html').read_text(encoding='utf-8')
 page = template.replace('=DATA;', '=' + json.dumps(scenes, ensure_ascii=False) + ';')
 page = page.replace('=IMAGES;', '=' + json.dumps(images) + ';')
-target = Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v070.html')
+target = Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v071.html')
 target.write_bytes(page.encode('utf-8'))
 print(target, target.stat().st_size)

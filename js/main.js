@@ -2,7 +2,7 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.7.0';
+const VERSION = 'v0.7.1';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
@@ -11,10 +11,10 @@ const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
 // 演出の入切（アクション演出と内訳を保存）。被写界深度は遠景と手前の外縁だけに掛ける
-const FX = { stroke:true,rush:true,impact:true,lens:true,rail:true,on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
+const FX = { extra:true,stroke:true,rush:true,impact:true,lens:true,rail:true,on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
 const FXKEYS = [['on', '演出ぜんぶ'], ['stroke','セイバーの軌跡・溜め'], ['rush','ダッシュの後流・水しぶき'], ['impact','命中・撃破の火花'], ['lens','衝撃波の屈折'], ['rail','列車の投光・窓明かり'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['dofFront', '　└ 手前もぼかす'], ['grade', '色調整・ビネット・粒'], ['hud', 'HUD のにじみ']];
-const actionKeys=['stroke','rush','impact','lens'];
+const actionKeys=['stroke','rush','impact','lens','extra'];
 let actionOn=true;
 // Keep the v0.6 choices when playing with the complete v0.5 effects.
 const actionStore='night-street-last-train.action.1';
@@ -31,12 +31,24 @@ function saveAction(){
   try{localStorage.setItem(actionStore,JSON.stringify(prefs));}catch(_){}
 }
 const costumeStore='night-street-last-train.costume.1';
+// The v0.7.0 shared choice is still honoured on the first load for each actor.
+const suits={hero:true,white:true};
 let detailed=true;
-try{detailed=localStorage.getItem(costumeStore)!=='classic';}catch(_){}
+try{
+  for(const name of Object.keys(suits)){
+    const pref=localStorage.getItem(costumeStore+'.'+name)??localStorage.getItem(costumeStore);
+    suits[name]=pref!=='classic';
+  }
+}catch(_){}
 function toggleCostume(){
-  detailed=!detailed;
-  try{localStorage.setItem(costumeStore,detailed?'detail':'classic');}catch(_){}
+  const key=A.look||'hero';
+  suits[key]=detailed=!detailed;
+  try{localStorage.setItem(costumeStore+'.'+key,detailed?'detail':'classic');}catch(_){}
   fxUI();
+}
+function toggleAccent(){
+  if(!FX.on||!actionOn)return;
+  FX.extra=!FX.extra; saveAction(); fxUI();
 }
 const on=k=>FX.on && FX[k] && (actionOn||!actionKeys.includes(k));
 let SEE = 3;                       // 主人公の見え方（0=素のまま 〜 4）。演出の入切とは別に効く
@@ -364,13 +376,19 @@ function fxUI() { const box = $('fxList'); box.innerHTML = '';
   mode.className='pbtn master'+(detailed?' on':'');
   mode.id='switchSkin'; mode.onclick=toggleCostume;
   box.insertBefore(mode,all);
+  const accent=document.createElement('button');
+  accent.id='switchAccent'; accent.disabled=!FX.on||!actionOn;
+  accent.className='pbtn master'+(actionOn&&FX.extra?' on':'');
+  accent.textContent='追加エフェクト　'+(!actionOn?'旧版':FX.extra?'ON':'OFF')+'　[ N ]';
+  accent.onclick=toggleAccent;
+  all.after(accent);
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { SEE = +sl.value; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろの霧・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
   $('fxBtn').classList.toggle('show',paused); }
 $('fxBtn').addEventListener('click',()=>pause(!paused));
 // 操作キャラの切り替え（H キー／右上のボタン）。骨組みと当たり判定は同じなので、その場で見た目だけ替わる。選択は保存しない。?hero=white で最初からフードの男
-function setHero(look) { if (arguments.length === 0) look = A.look ? undefined : 'white'; A.look = look; A.tailA.init = A.tailB.init = A.pony.init = A.chest.init = false; $('heroBtn').textContent = '操作キャラ　' + (look ? 'フードの男' : '主人公'); }
+function setHero(look) { if (arguments.length === 0) look = A.look ? undefined : 'white'; A.look = look; detailed=suits[look||'hero']; fxUI(); A.tailA.init = A.tailB.init = A.pony.init = A.chest.init = false; $('heroBtn').textContent = '操作キャラ　' + (look ? 'フードの男' : '主人公'); }
 $('heroBtn').addEventListener('click', () => setHero());
 
 // 全画面（スマホ用。使えない環境ではボタンを出さない）
@@ -430,6 +448,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM')setTimeout(soundUI,0);
  if(e.code==='KeyU')hide(!hiddenUI);
  if(e.code==='KeyB'&&!e.repeat&&!hud.panel)toggleCostume();
+ if(e.code==='KeyN'&&!e.repeat&&!hud.panel)toggleAccent();
  if(e.code==='KeyV'&&!e.repeat&&FX.on&&!hud.panel)toggleAction();
 },true);
 function paintHUD(){

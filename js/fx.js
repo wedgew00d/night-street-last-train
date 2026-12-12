@@ -99,7 +99,18 @@ function build(THREE, S, Hero) {
             vec3 blade=energy(actor);
             if(blade.b>0.){gl_FragColor=vec4(blade,1.);return;}
           }
-          vec2 coord=(actor+vec2(32.,56.))/vec2(64.,64.);
+          // Shift samples off exact nearest-filter boundaries at 3x (lash and lip are 1 texel).
+          vec2 coord=(actor+vec2(32.,56.))/vec2(64.,64.)+vec2(uAlign);
+          // At lower resolutions a one-texel lash can otherwise vanish when
+          // the head moves a third of a unit. Lock the sampling phase locally.
+          if(uAlign>0. && uRes.y<500.){
+            vec2 rel=actor-uPortrait;
+            float weight=1.-smoothstep(4.6,6.2,max(abs(rel.x),abs(rel.y)));
+            float rate=uRes.y>300.?2.:1.;
+            vec2 phase=uRes.y>300.?vec2(.28,.79):vec2(1.28,2.23);
+            vec2 snapped=floor(rel*rate+.015)*(3./rate)+phase;
+            coord+=weight*((snapped-3.*rel)/192.-vec2(uAlign));
+          }
           if(min(coord.x,coord.y)>=0. && max(coord.x,coord.y)<1.){
             vec4 paint=texture2D(tSuit,coord);
             if(paint.a>.0 && (a.a==0.||a.a>.6)){

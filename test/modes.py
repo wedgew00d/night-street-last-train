@@ -3,6 +3,7 @@ import json, hashlib, os, pathlib, shutil, subprocess, sys
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[1]
 doc=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/'index.html'
+previous=pathlib.Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
 prior=pathlib.Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None
 trace=json.loads(subprocess.check_output(['node','test/play.cjs','--trace'],cwd=root,text=True).splitlines()[-1])
 errors=[]
@@ -48,9 +49,33 @@ with sync_playwright() as pw:
         assert len({r[3] for r in shots[:4]})==4
         assert [r[1] for r in shots]==[[1,1,1],[0,1,0],[0,0,0],[1,0,0],[1,1,1]],shots
         assert shots[0][2]==shots[1][2] and shots[2][2]==shots[3][2]
-        change(True);change(False);p.reload()
+        # N toggles only the outer pass, independent of B and V.
+        if touch:
+            p.tap('#fxBtn');p.tap('#switchAccent');p.tap('#resume')
+        else:p.keyboard.press('n')
+        accentOff=frame(p)
+        assert accentOff[0:2]==shots[0][0:2]
+        assert accentOff[2][0]==shots[0][2][0] and accentOff[2][1]<shots[0][2][1]
+        print('PASS accents off/on',accentOff[2],shots[0][2],flush=True)
+        change(True)
+        def swapActor():
+            if touch:
+                p.tap('#fxBtn');p.tap('#heroBtn');p.tap('#resume')
+            else:p.keyboard.press('h')
+        swapActor()
+        assert p.evaluate("g.hero.look==='white'") and frame(p)[1][0]
+        swapActor()
+        assert not frame(p)[1][0]
+        change(False);p.reload()
         p.click('#fxBtn')
         assert 'v0.6' in p.inner_text('#switchSkin') and 'v0.5' in p.inner_text('#switchFX')
+        assert p.locator('#switchAccent').is_disabled()
+        p.click('#switchFX')
+        assert 'OFF' in p.inner_text('#switchAccent')
+        p.click('#heroBtn')
+        assert '精細' in p.inner_text('#switchSkin')
+        p.click('#heroBtn')
+        assert 'ドット' in p.inner_text('#switchSkin')
         print('PASS',('touch' if touch else 'desktop'),shots[0][:3], 'all four settings, persistent after reload',flush=True)
         p.close()
     p=start(doc,denied=True)
@@ -64,7 +89,7 @@ with sync_playwright() as pw:
             results=[]
             for file in [prior,doc]:
                 p=start(file)
-                if file==doc:p.keyboard.press('b')
+                if file==doc:p.keyboard.press('b');p.keyboard.press('n')
                 if oldFx:p.keyboard.press('v')
                 # Constructors (texture UUIDs) and the first sound gesture use
                 # Math.random too. Synchronise the stream at gameplay tick 0.
@@ -77,5 +102,20 @@ with sync_playwright() as pw:
                 p.close()
             assert results[0]==results[1],results
             print('PASS v0.6 source vs v0.7 classic, pixel match on 20/86/616, v0.5 effects',oldFx,flush=True)
+    if previous:
+        results=[]
+        for file in [previous,doc]:
+            p=start(file)
+            if file==doc:p.keyboard.press('n')
+            p.keyboard.press('h')
+            p.evaluate('()=>{let n=480;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)}')
+            shots=[]
+            for a,b in [(0,20),(20,86),(86,616)]:
+                p.evaluate('([a,b])=>g.advance(route.slice(a,b))',[a,b])
+                shots.append(frame(p))
+            results.append(shots)
+            p.close()
+        assert results[0]==results[1],results
+        print('PASS hooded actor v0.7.0, pixel match on 20/86/616 with accents off',flush=True)
     browser.close()
 assert not errors,errors

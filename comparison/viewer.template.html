@@ -10,7 +10,7 @@
 body{margin:0;font-family:"Segoe UI","Yu Gothic","Hiragino Kaku Gothic ProN",sans-serif;color:var(--ink);background:#080b11;min-height:100dvh;display:grid;place-items:center}
 [hidden]{display:none!important}button{color:inherit;font:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;padding:0;outline-offset:2px}
 button:focus-visible,#viewport:focus-visible{outline:2px solid var(--hi)}
-main{width:min(96vw,1390px,max(860px,calc((100dvh - 236px)*1.77778)));margin:14px auto}
+main{width:min(96vw,1390px,max(860px,calc((100dvh - 248px)*1.77778)));margin:14px auto}
 header,footer,.tools,.modes{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{display:flex;align-items:baseline;gap:14px;font:900 italic 22px/1.1 "Arial",sans-serif;letter-spacing:-.8px;margin:0}
 h1:before{content:"";background:var(--hi);width:6px;height:15px;box-shadow:8px 0 #39756e;transform:skewX(-30deg);margin:0 2px 0 5px}
@@ -28,7 +28,9 @@ nav button:hover,button:focus-visible,.modes button:hover{color:white}
 #handle{pointer-events:none;position:absolute;left:var(--split);top:0;height:100%;width:1px;background:#d8fff8;box-shadow:0 0 0 1px #081e2860}
 #handle i{display:grid;place-items:center;position:absolute;width:35px;height:35px;top:52%;left:0;transform:translate(-50%,-50%);border-radius:50%;background:#0a121ad9;border:1px solid #cefff9;color:#dafffb}
 #old,#fresh{position:absolute;top:13px;background:#070a11d8;box-shadow:0 2px 8px #0003;font:600 12px/1.1 monospace;letter-spacing:.45px;color:#edf2f8;padding:7px 10px;pointer-events:none}
-#old{left:14px;border-left:2px solid #ffb780}#fresh{right:14px;border-right:2px solid var(--hi)}
+#old{left:14px;border:1px solid #ffb78066;border-left:2px solid #ffb780;pointer-events:auto;color:#ffe3bf}
+#old:hover,#old:focus-visible{background:#382334}
+#old:after{content:' ⇄';color:#ffb780}#fresh{right:14px;border-right:2px solid var(--hi)}
 footer{padding:14px 0 0;align-items:flex-start}
 #scene h2{font-size:14px;letter-spacing:.04em;margin:0 0 5px}
 #caption{font-size:12px;margin:0;color:#a5afbd;line-height:1.65}
@@ -43,8 +45,8 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(max-width:570px){main{margin:0 auto;padding:24px 0;align-self:start}header{gap:7px;padding:0 5px}footer{padding:10px 3px}.tools{width:100%}nav{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 9px;gap:1px}nav button,nav button:first-child{justify-content:center;padding:8px 0}nav button[aria-pressed=true]{background:#123030;border-top-color:transparent}}
 @media(orientation:landscape) and (max-height:550px){main{margin:6px auto;width:98vw}header,.hint{display:none}nav{margin:0 0 6px;justify-content:center;gap:0}nav button{padding:6px 10px;font-size:11px}#viewport{max-width:calc((100dvh - 100px)*var(--ar,1.77778))}footer{justify-content:center;gap:15px;padding:7px 0 0}#scene h2{font-size:12px;margin-top:6px}#caption{display:none}.modes button,#full{padding:5px 11px;font-size:11px}#full{height:32px}}
 #viewport.zoom img{transform-origin:0 0;transform:translate(var(--x),var(--y)) scale(3);image-rendering:pixelated}
-#viewport.pair #left{transform:translate(calc(var(--x) - 25%),var(--y)) scale(3)}
-#viewport.pair #right{transform:translate(calc(var(--x) + 25%),var(--y)) scale(3)}
+#viewport.pair #left{transform:translate(calc(var(--px) - 25%),var(--py)) scale(var(--pairScale))}
+#viewport.pair #right{transform:translate(calc(var(--px) + 25%),var(--py)) scale(var(--pairScale))}
 #viewport.pair #handle i{display:none}
 #viewport.pair #handle{opacity:.7}
 #scene{flex:1 1 300px}
@@ -57,11 +59,11 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(max-width:360px){#full{display:none}.modes button,#zoom{padding:6px 5px;font-size:11px}}
 </style>
 <main>
-<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">CHARACTER　/　v0.7.0</div></header>
+<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">CHARACTER + FX　/　v0.7.1</div></header>
 <nav id="tabs" aria-label="場面を選択"></nav>
 <div id="viewport" role="slider" tabindex="0" aria-label="左右の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
  <img id="right" alt="今回版"><div id="before"><img id="left" alt="比較対象"></div>
- <span id="old"></span><span id="fresh">v0.7.0</span>
+ <button id="old" title="前回の精細版と旧ドット版を切り替え"></button><span id="fresh">v0.7.1</span>
  <span id="handle"><i><svg width="22" height="18" viewBox="0 0 22 18"><path stroke="currentColor" stroke-width="1.8" fill="none" d="m8 5-4 4 4 4m6-8 4 4-4 4"/></svg></i></span>
 </div>
 <footer>
@@ -72,7 +74,7 @@ footer{padding:14px 0 0;align-items:flex-start}
   <button id="full" aria-label="全画面" title="全画面・ダブルタップで戻る"><svg width="16" height="16" viewBox="0 0 16 16"><path stroke="currentColor" stroke-width="1.65" fill="none" d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg></button>
  </div>
 </footer>
-<p class="hint">並列はキャラを3倍に拡大します。画像をドラッグすると同じ場所を重ねて比較できます。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
+<p class="hint">左上の版番号で前回と旧ドット版を切り替えます。画像をドラッグすると同じ場所を重ねて比較できます。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
 </main>
 <script>
 const byId=id=>document.getElementById(id);
@@ -102,19 +104,37 @@ function seek(where,two=false){
  next.setAttribute('aria-pressed',percentage===0);
  split.setAttribute('aria-pressed',!two&&percentage>0&&percentage<100);
 }
+let classic=false,selected=0;
+const refBtn=byId('old');
+function reference(){
+ const row=scenes[selected],label=classic?'v0.6.0':'v0.7.0';
+ byId('left').src=sources[row[classic?5:3]];
+ byId('left').alt=(classic?'旧ドット版':'前回の精細版')+' '+row[1];
+ refBtn.textContent=label+(classic?' ドット':' 精細');
+ refBtn.setAttribute('aria-label',refBtn.textContent+' を表示中。'+(classic?'前回の精細版':'旧ドット版')+'に切り替え');
+ prev.textContent=classic?'旧版':'前版';
+}
+refBtn.onpointerdown=refBtn.onkeydown=e=>e.stopPropagation();
+refBtn.onclick=()=>{classic=!classic;reference()};
 function show(i){
+ selected=i;
  const [short,label,cap,a,b]=scenes[i];
  const ratio=a==='amob616'?1437/648:16/9;
 
  // Centre the zoom on the same part of the character on each side.
- const [x,y]=[[.382,.67],[.462,.67],[.505,.69],[.382,.67],[.505,.69],[.49,.558]][i];
+ const [x,y]=[[.382,.67],[.462,.67],[.494,.662],[.44,.573],[.496,.68],[.49,.558]][i];
  v.style.setProperty('--x',(50-300*x)+'%');
  v.style.setProperty('--y',(50-300*y)+'%');
+ const scale=[3,3,1.36,1.22,1.36,1.59][i];
+ const px=[x,x,.479,.441,.478,.49][i],py=[y,y,.617,.55,.62,.54][i];
+ v.style.setProperty('--pairScale',scale);
+ v.style.setProperty('--px',(50-100*scale*px)+'%');
+ v.style.setProperty('--py',(50-100*scale*py)+'%');
  v.style.setProperty('--ar',ratio);v.style.aspectRatio=ratio+'';
- byId('left').src=sources[a];byId('right').src=sources[b];
- byId('old').textContent='v0.6.0';
- byId('fresh').textContent='v0.7.0';
- prev.textContent='v0.6';next.textContent='v0.7';
+ reference();byId('right').src=sources[b];
+ byId('right').alt='調整版 '+label;
+ byId('fresh').textContent='v0.7.1';
+ next.textContent='今回';
  byId('heading').textContent=label;byId('caption').textContent=cap;
  for(const [j,t] of Array.from(byId('tabs').children).entries())t.setAttribute('aria-pressed',j===i);
  seek(percentage,v.classList.contains("pair"));
