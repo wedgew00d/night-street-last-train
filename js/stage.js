@@ -22,13 +22,22 @@ function build(T,level){
    const q={x,y,d,c:new T.Color(c),power,r,shaft};S.lamps.push(q);return q;
  }
  // Each span is culled separately. Local XYZ instance data: D always grows away from viewer.
- let data=[],lo=Infinity,hi=-Infinity,dep=0;
+ let decals=[],data=[],lo=Infinity,hi=-Infinity,dep=0;
  function box(x,y,d,w,h,z,c,k=0,rot=0){
-  data.push(x,y,-d,w,h,z,((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255,k,rot);
+  (k>=10?decals:data).push(x,y,-d,w,h,z,((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255,k,rot);
   lo=Math.min(lo,x-w*.51);hi=Math.max(hi,x+w*.51);dep=Math.max(dep,d+z*.5);
  }
  const cube=new T.BoxBufferGeometry(1,1,1);
  function bake(mobile=false,casts=true){
+  if(decals.length){
+    const old=data;data=decals;decals=[];
+    const sheet=freeze(false,false);
+    sheet.userData.decal=true;data=old;
+  }
+  const m=freeze(mobile,casts);
+  data=[];lo=Infinity;hi=-Infinity;dep=0;return m;
+ }
+ function freeze(mobile,casts){
   const g=new T.InstancedBufferGeometry();g.index=cube.index;
   for(const a of ['position','normal','uv'])g.setAttribute(a,cube.attributes[a]);
   const ib=new T.InstancedInterleavedBuffer(new Float32Array(data),11);
@@ -36,7 +45,7 @@ function build(T,level){
   g.instanceCount=data.length/11;S.count+=g.instanceCount;
   const m=new T.Mesh(g,null);m.frustumCulled=false;scene.add(m);
   m.userData={lo,hi,dep,casts,ib};(mobile?S.dynamic:S.zones).push(m);
-  data=[];lo=Infinity;hi=-Infinity;dep=0;return m;
+  return m;
  }
  // thin beams, catenary cables, ducts
  function bar(x,y,x1,y1,d,h,c,k=0,z=h){
@@ -52,17 +61,23 @@ function build(T,level){
  }
  // A single monochrome decal atlas for painted signs and emissive typography.
  const atlas=document.createElement('canvas');atlas.width=atlas.height=1024;
- const ctx=atlas.getContext('2d'),slots=new Map();ctx.fillStyle='white';
+ const ctx=atlas.getContext('2d'),slots=new Map();ctx.fillStyle='black';
  function text(x,y,d,w,h,str,c,gain=1){
    const name=str+'|'+w/h;let id=slots.get(name);
    if(id===undefined){
     id=slots.size;slots.set(name,id);if(id>=64)throw new Error('atlas full');
     ctx.save();ctx.translate((id%8)*128,Math.floor(id/8)*128);ctx.textAlign='center';ctx.textBaseline='middle';
     
-    if(str==='@'){
-      ctx.beginPath();ctx.arc(64,64,54,0,Math.PI*2);ctx.lineWidth=5;ctx.strokeStyle='white';ctx.stroke();
-      ctx.beginPath();ctx.moveTo(30,37);ctx.lineTo(53,48);ctx.lineTo(75,48);ctx.lineTo(98,37);ctx.lineTo(94,78);ctx.lineTo(64,98);ctx.lineTo(34,78);ctx.fill();ctx.globalCompositeOperation='destination-out';
-      for(const a of [-1,1]){ctx.beginPath();ctx.ellipse(64+17*a,68,9,4,-a*.48,0,Math.PI*2);ctx.fill();}
+    if(str==='BAR'){
+      // One bent glass tube per letter plus the narrow hot core.
+      ctx.translate(0,-1);ctx.lineJoin='round';ctx.lineCap='round';
+      const lettering=new Path2D('M 9 103 L 9 24 L 28 24 Q 38 24 38 42 Q 38 61 28 61 L 15 61 M 29 61 Q 40 61 40 83 Q 40 103 27 103 L 14 103 M 49 104 L 62 24 L 67 24 L 80 104 M 56 74 L 73 74 M 91 104 L 91 24 L 110 24 Q 120 24 120 44 Q 120 66 110 66 L 96 66 M 105 67 L 120 103');
+      for(let i=0;i<2;i++){
+       ctx.save();ctx.scale(1,1.86);const p=new Path2D();p.addPath(lettering,new DOMMatrix().scale(1,1/1.86));ctx.lineWidth=i?1.65:4.25;ctx.strokeStyle=i?'white':'black';ctx.stroke(p);ctx.restore();
+      }
+    }else if(str==='@'){
+      ctx.strokeStyle='black';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.stroke(new Path2D('M 20 59 L 19 17 L 46 37 Q 62 31 82 37 L 108 17 L 107 59 Q 116 97 64 109 Q 11 97 20 59 M 35 61 L 48 68 M 93 61 L 80 68 M 59 79 L 64 83 L 69 79 M 39 84 L 9 80 M 39 89 L 11 99 M 89 84 L 119 80 M 89 89 L 117 99'));
     }else{
      ctx.font='bold 105px "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
      const m=ctx.measureText(str),sz=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
@@ -72,13 +87,13 @@ function build(T,level){
    box(x,y,d,w,h,.24,c,10+id+gain*.1);
  }
  function sign(x,y,d,w,h,str,c,vertical=false){
-   box(x,y,d,w+4,h+5,5,ink,1);
+   box(x,y,d,w+4,h+5,5,0x433239,1);
    for(const i of [-1,1]){
-    box(x+i*(w*.5+1),y,d-2.6,.8,h+3,.4,c,1.25);
-    box(x,y+i*(h*.5+1),d-2.6,w+2,.7,.4,c,1.25);
+    box(x+i*(w*.5+1),y,d-2.6,.68,h+3,.4,c,1.22);
+    box(x,y+i*(h*.5+1),d-2.6,w+2,.58,.4,c,1.19);
    }
-   if(vertical)Array.from(str).forEach((a,i)=>text(x,y+h/2-(i+.5)*h/str.length,d-3.2,w-1,h/str.length-1,a,c,2));
-   else text(x,y,d-3.2,w,h,str,c,1.9);
+   if(vertical)Array.from(str).forEach((a,i)=>text(x,y+h/2-(i+.5)*h/str.length,d-3.2,w-1,h/str.length-1,a,c,1.62));
+   else text(x,y,d-3.2,w,h,str,c,1.48);
    lamp(x,y,d-6,c,.76,Math.max(74,h*1.35));
  }
  function railing(x,x1,d,y,h=19){
@@ -94,7 +109,7 @@ function build(T,level){
  }
  function win(x,y,d,w,h,lit){
    box(x,y,d,w+4,h+4,4,ink);
-   box(x,y,d-2,w,h,.8,lit?pick([0xffbd74,0xff9960,0xffd59e,0x5ca3bb]):0x364559,lit?1.62:3);
+   box(x,y,d-2,w,h,.8,lit?pick([0xffab68,0xff7942,0xffc17a,0x5ca3bb]):0x364559,lit?1.51:3);
    box(x,y,d-3,1.6,h+2,2,tar);box(x,y+h*.19,d-3,w+2,1,2,tar);
    box(x,y-h/2-2,d-2,w+8,2,7,metal);
    for(let i=0;i<Math.floor(rng()*9);i++)box(x,y+h*.45-i*1.6,d-3,w,1,.5,tar);
@@ -138,13 +153,15 @@ function build(T,level){
   box(x,119,236,141,34,23,0x80796e,1);box(x,120,223,141,21,4,ink);
   box(x,108,223,142,3,4,orang,1.45);box(x,135,235,130,4,16,metal);
   for(let k=-3;k<=3;k++){
-   box(x+k*18,120,220,15,13,1,k%3?gold:0xfff1d0,1.92);
+   box(x+k*18,120,220,15,13,1,k%3?gold:0xfff1d0,1.78);
    box(x+k*18,125,219,14,2,1,pale,2);
    box(x+k*18+rng()*5,116,219,4,7,2,tar);
   }
   for(let a of [-50,50])box(x+a,102,234,19,7,17,tar);
  }
- box(72,114,230,4,6,13,gold,3);
+ box(72,114,230,4,6,13,gold,2.76);
+ box(69,115,218,6,3,2,gold,2.47);
+ box(65,133,218,3,2,1,red,2.29);
  S.train=bake(true,false);
  // Service road and layers behind the playable ledge
  for(let x=-512;x<L+512;x+=256){
@@ -161,7 +178,10 @@ function build(T,level){
   pipe(x,0,d,y,3,tar);box(x,9,d,7,18,7,tar);
   box(x+side*13,y,d,30,2,3,ink);bar(x,y-15,x+side*16,y,d,1.5,tar);
   box(x+side*26,y-1,d,17,4,8,tar);
-  box(x+side*26,y-3.3,d,14,1.6,7,c,2.8);
+  box(x+side*26,y-3.3,d,14,1.5,7,c,2.8);
+  for(const k of [-1,1])box(x+side*26+k*8,y-3,d,1.3,3,8,tar,1,.38*k);
+  box(x+side*26,y+1.4,d,11,1.6,8,metal,1);
+  box(x-2,36,d-2,6,10,5,metal,1);box(x-2,36,d-5,4,8,1,ink);
   lamp(x+side*26,y-6,d-5,c,1.75,193,1);
   for(let i=0;i<3;i++)box(x,26+i*3,d,4,1,4,orang);
  }
@@ -186,8 +206,10 @@ function build(T,level){
   for(const y of [5,65,123,177]){
    box(x,y,d-1,w+2,4,6,tar);box(x,y+2,d-2,w+4,1,6,metal,1);
   }
-  for(let i=0;i<2;i++)for(let p=a+20;p<b-10;p+=37)
-   win(p,97+55*i,d-1,22,29,rng()<.34);
+  for(let i=0;i<2;i++)for(let p=a+20;p<b-10;p+=49){
+   if(i===0&&a<0&&p>25)continue;
+   win(p,99+57*i,d-1,25,32,rng()<.25||a<0&&p>140&&p<203);
+  }
   for(const p of [a+6,a+12,b-7])pipe(p,0,d-5,220,rng()*4+2);
   for(let i=0;i<4;i++)box(x,74+i*2.1,d-1,w,1.1,3,tar,1);
   for(let u=a+23;u<b-26;u+=66){if(rng()>.45)air(u,122,d-8);}
@@ -198,12 +220,14 @@ function build(T,level){
   trash(a+11,d-16);trash(b-44,d-16);
  }
  function arcade(x,d,w,col){
-  box(x,31,d,w,62,8,ink);box(x,33,d-5,w-7,46,2,col,1.8);
+  box(x,31,d,w,62,8,ink);box(x,33,d-5,w-7,46,2,col,1.46);
+  // uneven internal glow and a sunblind under the awning
+  for(let j=0;j<6;j++)box(x,53-j*1.55,d-9.6,w-6,.88,1,tar);
   for(let i=0;i<3;i++){
    box(x,16+i*12,d-8,w-6,2,4,tar);
    for(let j=-w/2+7;j<w/2-5;j+=3){
     const h=rng()*6+2;box(x+j,17+i*12+h*.5,d-7,1.9,h,2,pick([ink,tar,0x525044]));box(x+j,17+i*12+h,d-7,1,h*.47,2,tar);
-    if(rng()<.57)box(x+j,17+i*12+h*.43,d-8,1.7,h*.32,.4,pale,1.39);
+    if(rng()<.57)box(x+j,17+i*12+h*.43,d-8,1.7,h*.32,.4,pale,1.21);
    }
   }
   for(let i=0;i<4;i++){
@@ -214,33 +238,35 @@ function build(T,level){
   }
   for(let j=-w/2;j<=w/2;j+=w/4)box(x+j,32,d-9,2,55,5,tar);
   box(x,10,d-10,w,20,8,tar,6);box(x,20,d-10,w,2,10,metal);
-  box(x,59,d-14,w+8,8,32,tar);box(x,57,d-30,w+8,2,1,col,2.1);
+  box(x,59,d-14,w+8,8,32,tar);box(x,57,d-30,w+8,1,1,col,1.26);
   for(let j=-w/2+2;j<w/2;j+=8)box(x+j,60,d-15,4,8,32,0x853c32);
-  lamp(x,35,d-25,col,.9,105);
+  lamp(x,35,d-25,col,1.12,116);
+  for(let j=0;j<6;j++)box(x-w/2+6+rng()*(w-12),32,d-11,.6,20+rng()*6,1,metal,1,-.11);
  }
  function vending(x){
    const d=33;box(x,23,d,24,46,14,0x465c67,1);box(x,25,d-7,22,39,1,tar);
-   box(x,33,d-8,19,19,1,0x9df3ff,1.87);
-   for(let i=0;i<3;i++)for(let j=0;j<6;j++)box(x-7.6+3*j,27+6*i,d-9,1.9,4,1,pick([orang,0x719191,ink,pale]),1.25);
+   box(x,33,d-8,19,19,1,0xb8f1ff,2.08);
+   for(let i=0;i<3;i++)for(let j=0;j<6;j++)box(x-7.6+3*j,27+6*i,d-9,2.25,3.9,1,pick([orang,0x719191,ink,pale]),1.53);
    box(x,18,d-8,17,1,1,cyan,2);box(x,10,d-8,9,3,1,metal);
-   text(x,49,d-8,8,8,'✚',0x58ffb8,2.1);
+   text(x,49,d-8,8,8,'✚',0x58ffb8,1.85);
+   for(let j=0;j<3;j++)box(x,24+6*j,d-10,21,.65,2,tar);
+   box(x+6,16,d-9,4,3,1,ink);box(x+6,16,d-10,2,.8,1,gold,2);
+   box(x,4,d-8,21,2,1,metal);
    lamp(x,33,d-13,moon,1.19,86);
  }
  // The v0.2.9 BAR and vending machine, rebuilt in relief
- block(-65,265,62,0x774044,1);
- arcade(70,57,76,amber);
+ block(-65,265,62,0x974f41,1);
+ arcade(72,57,61,0xff823e);
  box(167,35,55,100,68,14,tar);box(167,35,46,88,66,2,amber,2);
  for(let i=0;i<5;i++)box(129+i*19,35,44,3,63,2,tar);
  box(167,38,44,90,2,2,ink);
  bake();
  for(let i=0;i<11;i++)box(167,3+i*6,42,89,5.7,3,0x434458,1);
  S.shutter=bake(true);
- // Sign fascia, wall brackets, cables, neon side tubes, entry posters and fixtures
- box(83,96,30,42,42,5,0x251722,1);
- box(83,96,27,40,40,.8,ink);
- for(let a=0;a<3;a++)box(83,73+a*21,40,2,1.6,27,metal);
- bake();for(let i=0;i<10;i++){
-    box(166,5+i*6,40.4,89,.65,.9,metal,1);
+ // Alternating metal slats and a faded, torn bank of posters.
+ for(let i=0;i<11;i++){
+    box(167,5.6+i*6,40.4,88,.51,.9,metal,1);
+    box(167,4.2+i*6,40.4,88,.57,.6,0x1a1825,1);
  }
  S.louvre=bake(true);
  for(let j=0;j<3;j++){
@@ -252,40 +278,49 @@ function build(T,level){
  for(let j=0;j<2;j++){
   const x=100+j*126;
   box(x,61,26,5,9,5,ink);
-  box(x,61,23,3,6,1,0xffbf7b,2.4);
+  box(x,61,23,2.4,5.5,1,0xffbf7b,2.21);
   lamp(x,54,22,0xff9750,1.15,83);
  }
  box(167,69,39,109,6,27,ink);
- box(167,66,27,91,1.3,1,red,2.1);
- for(let i of [-1,1]){pipe(167+i*48,0,34,75,4);box(167+i*48,39,31,2,46,1,pink,1.65);}
+ box(167,66,27,91,.85,1,red,1.22);
+ for(let i of [-1,1]){pipe(167+i*48,0,34,75,4);box(167+i*48,39,31,.66,46,1,pink,1.35);}
  box(218,27,27,7,13,4,metal);box(218,29,24,5,4,1,amber,2);
- text(166,88,32,69,24,'BAR',0xff56ac,2.34);
- for(const y of [73,103])box(166,y,31,89,.6,1,pink,1.63);
- for(const x of [123,209])box(x,88,31,.63,30,1,pink,1.63);
- text(83,96,26,42,42,'@',0xff6240,2.5);
- box(166,87,36,91,35,5,0x280e20);box(166,87,33,84,29,1,ink);
- lamp(166,84,26,pink,2.35,150);lamp(72,76,20,red,1.14,100);
- sign(242,111,23,18,63,'夜光',0xff5638,true);
- power(262,16,163);for(let a=0;a<4;a++)cable(-16,262,141+a*4,150+a*3,15+a,18+a*4,.76);
- pole(336,117,20,0xffad51);
+ // BAR. Rimless bent glass on blackened steel, with a projecting cat seal by the door.
+ for(const x of [138,194]){
+  box(x,95,51,2,26,18,tar,1);
+  for(const y of [83,107])box(x,y,46,3,4,23,metal,1);
+ }
+ for(const y of [85,94,103])box(166,y,40,68,1.05,1.3,ink);
+ text(166,94,38,65,38,'BAR',0xff368f,3.18);
+ lamp(166,92,32,0xff237f,2.28,161);
+ lamp(184,90,40,0xff219f,.71,91);lamp(146,88,40,0xff1983,.76,89);
+ box(81,82,34,29,28,5,0x381f25,1);
+ for(const i of [-1,1])box(81+i*13,83,38,1.5,33,27,metal,1);
+ text(81,82,30,27,26,'@',0xff582e,2.3);
+ lamp(81,83,25,0xff552a,.88,72);
+ sign(243,123,26,14,53,'夜光',0xff672b,true);
+ for(let i=0;i<4;i++)box(244,99+i*15,45,3,1,32,tar,1);
+ power(262,16,163);for(let a=0;a<3;a++)cable(-16,262,142+a*6,157+a*3,15+a,10+a*7,.59+a*.21);
+ pole(343,117,20,0xff9c47);
  power(380,52,139);
  box(374,32,45,14,20,2,pale);text(374,34,43,12,8,'07',ink,.1);
  cable(260,380,145,139,46,21,1.4);
- for(let i=0;i<4;i++)cable(380,589,139-i*9,160-i*3,50-i,24+i*3,1);
+ for(let i=0;i<3;i++)cable(380,589,139-i*6,160-i*3,50-i,20+i*6,.7);
  bake();S.shutter.userData.lo=121;S.shutter.userData.hi=211;
  // A passing foreground rail and exposed track, then a procession of cooling fans.
  for(const [a,b,j,word,c] of [[585,922,1,'24H',cyan],[1130,1370,2,'市場',red],[4616,4864,2,'駅前',cyan],[4980,5255,1,'HOTEL',pink],[5536,5792,1,'電脳',red]]){
    block(a,b,69,j===1?0x613d41:metal,j);
-   arcade(a+93,60,128,j===1?0xff9156:moon);sign(a+90,83,30,86,24,word,c);
+   arcade(a+93,60,128,j===1?0xff9156:moon);sign(a+89,82,30,65,18,word,c);
    sign(b-22,93,32,18,72,j===1?'営業中':'夜行線',j===1?red:cyan,true);
    pole(b-88,114,17,j===1?moon:gold);
    power(a+4,21,161);
    cable(a+4,b+7,153,142,18,30,1.4);bake();
  }
  for(let x=530;x<L;x+=496){
+  if(x>2800&&x<4500)continue;
   pole(x+4,117+rng()*18,28,x%3?moon:amber,1);
   power(x+164,40,170);
-  for(let i=0;i<4;i++)cable(x+164,x+660,170-i*8,170-i*8,42-i,35+i*6,.85);
+  for(let i=0;i<3;i++)cable(x+164,x+660,174-i*5,174-i*4,42-i,23+i*7,.74);
   trash(x+19,22);bake();
  }
  for(let x=1540;x<=2840;x+=288){
@@ -316,8 +351,15 @@ function build(T,level){
    for(let k=0;k<9;k++){
     let a=k*Math.PI*2/9;
     box(29*Math.cos(a),29*Math.sin(a),0,44,13,4,tar,1,a+.29);
+    box(44*Math.cos(a),44*Math.sin(a),-3,12,8,3,0x49342c,1,a+.29);
+    box(47*Math.cos(a),47*Math.sin(a),-5,4,1.7,1,0xda6039,1,a+.29);
    }
-   box(0,0,-4,26,26,6,metal,1);box(0,0,-8,17,17,4,ink);box(0,0,-11,4,4,3,red,2);
+   for(let j=0;j<18;j++){
+     let a=j*Math.PI/9;
+     box(11*Math.cos(a),11*Math.sin(a),-7,4.2,5,2,0x84563b,1,a);
+     if(j%3===0)box(11*Math.cos(a),11*Math.sin(a),-9,1,1,1,pale,1);
+   }
+   box(0,0,-4,19,19,6,metal,1);box(0,0,-8,17,17,4,ink);box(0,0,-11,4,4,3,red,2);
    const m=bake(true,false);m.position.set(x,y,-d+9);S.fans.push(m);
  }
  for(let x=2912;x<4480;x+=352){
@@ -331,8 +373,8 @@ function build(T,level){
    box(x+166,y,73,352,6,19,tar,1);box(x+166,y-4,63,352,.9,2,metal);
    railing(x+174,x+337,63,y,12);
   }
-  box(x+263,120,52,79,22,2,ink);
-  text(x+263,120,49,65,14,'DANGER',amber,1.45);
+  box(x+263,112,52,78,22,3,0x773e2a,1);
+  text(x+263,112,49,61,13,'CF / 0'+Math.round((x-2912)/352+1),0xffb145,1.12);
   bake();
  }
  // Rail terminal. Watch the signal turn green when the guardian is down.
@@ -340,10 +382,11 @@ function build(T,level){
   box(x,134,51,144,23,58,tar,1);
   for(let a of [-66,-61,61,66])box(x+a,65,61,4,132,9,metal,1);
   for(let a of [-1,1])bar(x+a*25,123,x+a*62,89,55,6,metal,1,9);
-  box(x,119,48,77,3,13,moon,1.9);
+  box(x,119,48,66,1.4,13,moon,1.78);
   lamp(x,114,40,moon,1.35,163,1);
-  box(x,77,57,57,17,4,ink);
-  text(x,77,54,41,12,'東口 ➜',amber,1.4);bake();
+  if(x%288===96){
+   box(x,77,57,57,17,4,ink);text(x,77,54,41,12,'東口 ➜',amber,1.4);
+  }else{box(x,76,57,24,24,4,ink);text(x,76,54,16,14,'07',pale,.67);}bake();
  }
  sign(6352,98,30,128,21,'LAST TRAIN',red);sign(6576,84,40,63,16,'EXIT',cyan);
  for(const a of [-1,1])pipe(6576+a*34,0,27,102,4);
@@ -395,6 +438,138 @@ function build(T,level){
   for(let i=-10;i<=10;i+=2)box(x+i,.8,12,.85,.7,8,metal,1);
   bake();
  }
+ // Ivy catches a little of the spill. Kept on the architecture side of the lane.
+ const toss=mulberry(30077);
+ function ivy(x,y,d,w,h,density=1){
+  for(let j=0;j<w*density/4;j++){
+   const u=x+(toss()-.5)*w,l=2+h*toss()**1.5;
+   const slope=toss()*6-3;
+   bar(u,y,u+slope,y-l,d,.49,0x243631);
+   for(let a=0;a<l;a+=1.95+toss()){
+    const flip=toss()>.5?1:-1;
+    box(u+a/l*slope+flip*1.09,y-a+toss()*2,d-.8-toss()*1.6,2.1+toss()*3,1.5+toss(),1.4,[0x31463b,0x607952,0x435a47,0x859254,0x293b36][toss()*5|0],0,flip*(toss()+.21));
+   }
+  }
+ }
+ function poster(x,y,d,i){
+  const col=[0xc9af85,0x80988e,0x994536][i%3];
+  box(x,y,d,13,19,.7,col,0,.04*Math.sin(i));
+  box(x,y+3,d-.57,11,10,.4,i%2?0x414153:0x9a3535);
+  box(x-1,y+3,d-.86,5,7,.2,col,0,.26);
+  box(x,y+4,d-.98,4,5,.2,ink,0,.81);
+  for(let j=0;j<4;j++)box(x,y-j*1.27-3.5,d-.6,6+toss()*5,.6,.31,ink);
+ }
+ for(let i=0;i<3;i++)poster(17+11*i,28+i*2,44-i,i);
+ for(let i=0;i<2;i++)poster(227+i*12,37+i*3,54-i,i+2);
+ for(const [x,y,w,h] of [[14,124,52,41],[96,125,46,19],[210,126,42,36],[56,65,32,14],[252,70,34,22]]){
+  box(x,y+1,47,w,4,13,0x55453f,1);
+  ivy(x,y+3,38,w,h);
+ }
+ cable(190,242,120,134,34,7,.51);
+ cable(113,216,119,123,33,7,.55);
+ cable(8,55,108,127,36,23,.8);
+ for(const u of [107,114,221])pipe(u,10,46,111,1.42,0x81533a);
+ for(let y=86;y<104;y+=3.8)box(227,y,55,14,2.5,2,metal,1);
+ for(let j=0;j<2;j++){
+  box(21+j*10,18,21,9,28,8,0x5d6867,1);
+  box(21+j*10,18,16,7,24,1,0x393c3b,1);
+  for(let a=0;a<3;a++)box(21+j*10,9+2*a,15,5,.87,1,ink);
+ }
+ bake(false,false);
+ // Closed lots. Keep the train visible through a mesh fence.
+ function fence(x,w,d,h){
+  for(let u=x;u<=x+w;u+=38)pipe(u,0,d,h+4,1.7,0x464749);
+  for(let u=x;u<x+w;u+=6.2){
+    for(let a of [-1,1]){
+     let k=Math.min(h-4,a<0?u-x:x+w-u);
+     if(k>1)bar(u,4,u+a*k,4+k,d,.53,0x262a32,1);
+    }
+  }
+  box(x+w/2,h,d,w,1.3,2,metal,1);
+ }
+ for(const [x,w] of [[324,176],[946,164],[1308,163],[2019,97],[2730,161],[4440,153],[5271,194],[5816,183],[6380,108]]){
+  fence(x,w,83,40);
+  ivy(x+w*.15,41,81,43,26);
+  ivy(x+w*.84,41,81,30,11);
+  bake(false,false);
+ }
+ for(const u of [601,1144,4628,4998,5548]){
+  ivy(u+12,122,47,47,33);ivy(u+144,123,45,41,25);
+  for(let j=0;j<3;j++)poster(u+159+j*13,28+toss()*4,48-j,j);
+  cable(u+2,u+188,119,131,34,17,.63);
+  bake(false,false);
+ }
+ // Riveted bridge, inspection lights and grime on the foreground faces.
+ for(const [x,w,h] of level.decks){
+  for(let u=x+6;u<x+w-10;u+=16){
+   if(h>20)bar(u,h-7,u+9,4,-18,2.2,0x616a78,1);
+   for(let j of [3,h-5])box(u,j,-18,1.11,1.08,1,0x969386,1);
+  }
+  box(x+w/2,1.42,-18,w,1.34,2,metal,1);
+  if(h>20){
+   box(x+w-30,15,-20,43,15,2,0x55473f,1);
+   text(x+w-30,15,-22,34,9,'N–07',pale,.37);
+  }
+  bake(false,false);
+ }
+ for(let x=1540;x<2840;x+=288){
+   for(let i=0;i<4;i++){
+    box(x-4+i*3,93,72,1,127,1,0x555865,1);
+    box(x+49+i*28,147,73,23,7,9,metal,1);
+   }
+   ivy(x+72,153,65,59,35,.81);
+   cable(x+2,x+111,131,149,62,21,.65);
+   cable(x+4,x+99,131,148,64,17,1.1);
+   box(x-10,36,60,8,28,17,0x8a573a,1);
+   poster(x+4,41,59,2);
+   bake(false,false);
+ }
+ // The old waterfront wheel behind the viaduct. The rail cuts across the lower chord.
+ function wheel(x,y,d,r){
+   const step=Math.PI/30;
+   const mark=(a,b=1)=>[x+r*Math.cos(a)*b,y+r*Math.sin(a)*b];
+   for(let j=0;j<60;j++){
+    const a=step*j;
+    for(const k of [1,.93,.25])bar(...mark(a,k),...mark(a+step,k),d,2.7,tar,1,5);
+    bar(...mark(a,j%2?.93:1),...mark(a+step,j%2?1:.93),d,1.65,metal);
+    if(j%3===0){
+      bar(x,y,...mark(a,.93),d+3,1.35,tar);
+      const [u,v]=mark(a,1.05);
+      box(u,v-3,d-6,2,9,2,ink);
+      box(u,v-12,d-6,13,12,12,tar,1);
+      box(u,v-11,d-13,10,6,1,j%4?0xff8144:0xffc476,j%4?1.81:1.4);
+      box(u,v-11,d-14,1.8,7,1,ink);
+    }
+    box(...mark(a,.965),d-5,3,3,3,j%5?0xff7841:0xffc880,j%5?1.65:2.67);
+    if(j%5===0)box(...mark(a,.25),d-5,3,4,2,gold,2);
+   }
+   for(let a of [-1,1])bar(x,y,x+a*53,-20,d-11,12,tar,1,26);
+   box(x,y,d-13,26,26,12,metal,1,Math.PI/4);
+   box(x,y,d-21,9,9,7,0xff7b41,2.32,Math.PI/4);
+   bake(false,false);
+ }
+ wheel(290,119,391,116);
+ // The edge of the neighbouring block passes above the camera at a different rate.
+ for(const x of [-15,792,1361,1953,2897,3764,4413,5262,5973,6610]){
+  const d=-77, y=145;
+  box(x,y,d,152,34,20,ink,1);box(x,128,d-12,156,4,7,tar,1);
+  bar(x-62,138,x-23,118,d,4,tar);bar(x-23,118,x+5,138,d,3,ink);
+  cable(x-59,x+76,135,138,d,19,1.37);
+  cable(x-34,x+152,133,158,d-3,18,.84);
+  if(x<2800||x>4500)ivy(x+48,133,d,38,13,1.1);
+  bake(false,false);
+ }
+ for(let x=53;x<L;x+=521){
+  // Skim the very bottom of frame. Neither silhouettes nor cables cross the blade.
+  box(x,0,-96,66,5,15,tar,1);box(x,12,-97,69,1.6,3,tar,1);
+  for(let j=-29;j<=29;j+=14)box(x+j,6,-97,2,12,3,ink);
+  for(let j=0;j<12;j++){
+   const u=x-38+toss()*38;
+   box(u,6,-94,1.5+toss()*2.7,5+toss()*21,2,0x18262a,0,toss()-.5);
+  }
+  bake(false,false);
+ }
+
  const tex=new T.CanvasTexture(atlas);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;S.atlas=tex;
  S.box=box;S.bake=bake;S.bar=bar;
  return S;

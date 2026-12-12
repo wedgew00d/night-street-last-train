@@ -2,7 +2,7 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.3.0';
+const VERSION = 'v0.4.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
@@ -10,8 +10,8 @@ const sim = TrainRun.create();
 const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
-// 演出の入切（保存しない）。手前のボケは既定で切（pixel-field での決定と同じ）
-const FX = { on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: false, grade: true, hud: false, ok: true };
+// 演出の入切（保存しない）。被写界深度は遠景と手前の外縁だけに掛ける
+const FX = { on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
 const FXKEYS = [['on', '演出ぜんぶ'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['dofFront', '　└ 手前もぼかす'], ['grade', '色調整・ビネット・粒'], ['hud', 'HUD のにじみ']];
 const on = k => FX.on && FX[k];
@@ -36,7 +36,7 @@ const F=Fx.build(THREE,S,Hero),U=F.U;S.flare=S.halos.map(h=>h.mesh);
 const art=Lumen.build(THREE,S,F,renderer), steam=Steam(THREE,S);
 art.u.uVent.value=steam.tex;
 for(let i=0;i<66;i++)steam.tick(204,sim.p,GROUNDY,true);
-let quality=matchMedia('(pointer:coarse)').matches?1:2;
+let quality=matchMedia('(pointer:coarse)').matches?2:3;
 let paused=false,unlocked=false,hiddenUI=false;
 const camera = new THREE.PerspectiveCamera(46, 2, 10, 5000);
 const CAMD = 250, CAMY = 88, NEAR = 10, FAR = 5000;      // 遊ぶ面までの距離、目の高さ
@@ -52,26 +52,29 @@ const PVS = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy
 const pmat = (fs, u) => new THREE.ShaderMaterial({ vertexShader: PVS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
 const mBlur = pmat('varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, v).rgb * 0.227; c += (texture2D(t, v + d * 1.385).rgb + texture2D(t, v - d * 1.385).rgb) * 0.316; c += (texture2D(t, v + d * 3.231).rgb + texture2D(t, v - d * 3.231).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }',
   { t: { value: null }, d: { value: new THREE.Vector2() } });
-const mBright = pmat('varying vec2 v; uniform sampler2D t, ta; uniform float uA; void main(){ vec3 c = texture2D(t, v).rgb + texture2D(ta, v).rgb * uA * 0.5; float l = max(c.r, max(c.g, c.b)); c *= smoothstep(0.8, 1.5, l); gl_FragColor = vec4(min(c, vec3(6.0)), 1.0); }',
+const mBright = pmat('varying vec2 v; uniform sampler2D t, ta; uniform float uA; void main(){ vec2 q=vec2(.00118,.0021);vec3 c=.25*(texture2D(t,v+q).rgb+texture2D(t,v-q).rgb+texture2D(t,v+vec2(q.x,-q.y)).rgb+texture2D(t,v-vec2(q.x,-q.y)).rgb)+texture2D(ta,v).rgb*uA*.64; float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.56, 1.23, l); gl_FragColor = vec4(min(c, vec3(6.0)), 1.0); }',
   { t: { value: null }, ta: { value: null }, uA: { value: 1 } });
 const mFinal = pmat(`varying vec2 v;
   uniform sampler2D tScene, tBlur, tAtmo, tB1, tB2, tDepth, tNoise; uniform vec2 uLow, uSeed; uniform vec4 uOn; uniform float uFront, uNear, uFar, uPlay;
   void main(){
-    vec2 uvs = (floor(v * uLow) + 0.5) / uLow;                    // 低解像度の絵は、画素の中心で読む（くっきり拡大）
+    // Smooth subpixel reconstruction if the presentation and geometry grids differ.
+    vec2 p = v * uLow - 0.5;
+    vec2 uvs = (floor(p) + 0.5 + smoothstep(vec2(.025),vec2(.975),fract(p))) / uLow;
     vec3 c = texture2D(tScene, uvs).rgb;
     float z = texture2D(tDepth, uvs).x * 2.0 - 1.0, lin = 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)), D = lin - uPlay;
-    float coc = uOn.z * clamp((D - 150.0) / 1290.0, 0.0, 0.52);
-    coc = max(coc, uOn.z * uFront * clamp((-D - 22.0) / 45.0, 0.0, 0.95));
+    float coc = uOn.z * clamp((D - 115.0) / 1020.0, 0.0, 0.74);
+    coc = max(coc, uOn.z * uFront * clamp((-D - 52.0) / 62.0, 0.0, 0.92));
     c = mix(c, texture2D(tBlur, v).rgb, coc);
     c += texture2D(tAtmo, v).rgb * uOn.y;                         // 霧と光は、なめらかなまま重ねる
-    c += (texture2D(tB1, v).rgb * 0.44 + texture2D(tB2, v).rgb * 0.54) * uOn.x;
-    c = max(c, vec3(0.0)); vec3 hi = 0.72 + 0.28 * (1.0 - exp(-(c - 0.72) * 2.6)); c = mix(c, hi, step(0.72, c));
+    c += (texture2D(tB1, v).rgb * 0.47 + texture2D(tB2, v).rgb * 0.81) * uOn.x;
+    c = max(c, vec3(0.0)); vec3 hi = .69+.31*(1.-exp(-max(c-.69,vec3(0.))*3.22));
+    c = mix(c,hi,step(.69,c));
     if (uOn.w > 0.5) {
       float l = dot(c, vec3(0.3, 0.59, 0.11));
-      c = mix(vec3(l), c, 1.14); c = mix(c, c * c * (3.0 - 2.0 * c), 0.32);
-      c *= mix(vec3(0.86, 0.98, 1.08), vec3(1.05, 1.0, 0.95), smoothstep(0.0, 0.55, l));
-      vec2 q = (v - 0.5) * vec2(1.15, 1.0); c *= 1.0 - 0.38 * smoothstep(0.3, 1.0, length(q) * 1.2);
-      c += (texture2D(tNoise, uvs * uLow / 128.0 + uSeed).g - 0.5) * 0.018;
+      c = mix(vec3(l), c, 1.06); c = mix(c, c*c*(3.0-2.0*c),.22);
+      c *= mix(vec3(.9,.99,1.075),vec3(1.06,1.016,.966),smoothstep(.05,.65,l)); c+=vec3(.009,.009,.02)*(1.-smoothstep(.0,.3,l));
+      vec2 q = (v - 0.5) * vec2(1.15, 1.0); c *= 1.0 - 0.38 * smoothstep(0.3, 1.0, length(q) * 1.28);
+      c += (texture2D(tNoise, uvs * uLow / 128.0 + uSeed).g - 0.5) * 0.012;
     }
     gl_FragColor = vec4(c, 1.0);
   }`, { tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
@@ -90,13 +93,14 @@ const mAO=pmat(`varying vec2 v;uniform sampler2D colorTex,zTex;uniform vec2 delt
    float dz=z-zAt(v+dv);
    occ+=smoothstep(.5,4.,dz)*(1.-smoothstep(8.,31.,dz));
  }
- c*=1.-.092*occ*(1.-smoothstep(.48,.93,max(c.r,max(c.g,c.b))));
+ c*=1.-.074*occ*(1.-smoothstep(.48,.93,max(c.r,max(c.g,c.b))));
  gl_FragColor=vec4(c,1.);}`,{colorTex:{value:null},zTex:{value:null},delta:{value:new THREE.Vector2()}});
 function alloc() {
   if (RT) for (const k in RT) { if (RT[k].depthTexture) RT[k].depthTexture.dispose(); RT[k].dispose(); }
   const h2 = [Math.max(2, W >> 1), Math.max(2, H >> 1)], h4 = [Math.max(2, W >> 2), Math.max(2, H >> 2)];
-  RT = { refl: mkRT(W, H, 1), scene: mkRT(W*quality, H*quality, 2), ao:mkRT(W*quality,H*quality,0), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
-  U.uRes.value.set(W, H); U.tDepth.value = RT.scene.depthTexture; art.u.uReflect.value=RT.refl.texture; U.uRes.value.set(W*quality,H*quality);
+  const mirror=quality===3?2:1;
+  RT = { refl: mkRT(W*mirror, H*mirror, 1), scene: mkRT(W*quality, H*quality, 2), ao:mkRT(W*quality,H*quality,0), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
+  U.uMistRes.value.set(W,H); U.tDepth.value = RT.scene.depthTexture; art.u.uReflect.value=RT.refl.texture; U.uRes.value.set(W*quality,H*quality);
   // 水平なカメラのまま、地平線を画面の下寄りに置く（上下にずらした投影）。遊ぶ面では 1 単位 = 1 画素
   const hor = HOR = Math.round(H*.255+88), k = NEAR / CAMD;
   camera.projectionMatrix.makePerspective(-W / 2 * k, W / 2 * k, (H - hor) * k, -hor * k, NEAR, FAR); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -194,6 +198,8 @@ function draw() {
   // 1. 床に映す絵：舞台を上下に返して、同じカメラで撮る
   
   if (on('refl')) { for (const m of S.floors) m.visible = false; art.u.uFlip.value=-1;scene.scale.y = -1; scene.updateMatrixWorld(true); camera.layers.set(0);
+    RT.refl.scissorTest=true;
+    RT.refl.scissor.set(0,0,RT.refl.width,Math.ceil(RT.refl.height*.49));
     renderer.setRenderTarget(RT.refl); renderer.clear(); renderer.render(scene, camera);
     art.u.uFlip.value=1;scene.scale.y = 1; scene.updateMatrixWorld(true); for (const m of S.floors) m.visible = true; foot.visible=!sim.p.dead; }
   // 2. 舞台（＋雨）
@@ -207,10 +213,10 @@ function draw() {
   let base=RT.scene;
   if(on('ao')){
     mAO.uniforms.colorTex.value=RT.scene.texture;mAO.uniforms.zTex.value=RT.scene.depthTexture;
-    mAO.uniforms.delta.value.set(1/W,1/H);pass(mAO,RT.ao);base=RT.ao;
+    mAO.uniforms.delta.value.set(.72/W,.72/H);pass(mAO,RT.ao);base=RT.ao;
   }
   if (on('bloom')) { mBright.uniforms.t.value = base.texture; mBright.uniforms.ta.value = RT.atmo.texture; pass(mBright, RT.b1a); blur(RT.b1a, RT.b1b, RT.b1a, 1.2); blur(RT.b1a, RT.b2b, RT.b2a, 1.0); blur(RT.b2a, RT.b2b, RT.b2a, 1.6); }
-  if (on('dof')) { blur(base, RT.a, RT.b, 1.0); blur(RT.b, RT.a, RT.b, 1.5); }
+  if (on('dof')) { blur(base, RT.a, RT.b, 1.3); blur(RT.b, RT.a, RT.b, .74); }
   // 5. 画面の解像度で合成
   u.tScene.value = base.texture; u.tBlur.value = RT.b.texture; u.tAtmo.value = RT.atmo.texture; u.tB1.value = RT.b1a.texture; u.tB2.value = RT.b2a.texture; u.tDepth.value = RT.scene.depthTexture;
   u.uOn.value.set(on('bloom') ? 1 : 0, on('atmo') ? 1 : 0, on('dof') ? 1 : 0, on('grade') ? 1 : 0); u.uFront.value = FX.dofFront ? 1 : 0; u.uSeed.value.set(Math.random(), Math.random());
@@ -354,8 +360,8 @@ function pause(on){
 }
 function soundUI(){ $('music').textContent='音楽　'+(AU.vol.bgm?'ON':'OFF');}
 $('music').onclick=()=>{wake();AU.setVol('bgm',AU.vol.bgm?0:50);soundUI();};
-$('quality').onclick=()=>{quality=3-quality;alloc();qualityUI();info();};
-function qualityUI(){ $('quality').textContent='描画　'+(quality===1?'標準 1×':'精細 2×');}
+$('quality').onclick=()=>{quality=quality%3+1;alloc();qualityUI();info();};
+function qualityUI(){ $('quality').textContent='描画　'+['','軽量 1×','標準 2×','精細 3×'][quality];}
 $('resume').onclick=()=>pause(false);
 $('again').onclick=$('restart').onclick=()=>location.reload();
 function hide(v){hiddenUI=v;document.body.classList.toggle('clean',v);}

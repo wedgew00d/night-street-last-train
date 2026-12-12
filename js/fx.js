@@ -12,14 +12,14 @@ vec3 lightAt(vec3 p, int i, out vec3 L){
   if (uLC[i].w > -1.5) { float c = dot(-L, uLD[i]); a *= smoothstep(uLC[i].w, mix(uLC[i].w, 1.0, 0.55), c); }
   return uLC[i].rgb * a;
 }`;
-const DEPTHCUT = `uniform sampler2D tDepth; uniform vec2 uRes;
-bool hidden(){ return gl_FragCoord.z > texture2D(tDepth, gl_FragCoord.xy / uRes).x; }`;
+const DEPTHCUT = `uniform sampler2D tDepth; uniform vec2 uMistRes;
+bool hidden(){ return gl_FragCoord.z > texture2D(tDepth, gl_FragCoord.xy / uMistRes).x; }`;
 
 G.Fx = { build, NL, LIGHTS };
 function build(THREE, S, Hero) {
   const U = {
     uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, 1)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, -2)) },
-    uLD: { value: Array.from({ length: NL }, () => new THREE.Vector3(0, -1, 0)) }, uTime: { value: 0 }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(480, 216) },
+    uLD: { value: Array.from({ length: NL }, () => new THREE.Vector3(0, -1, 0)) }, uTime: { value: 0 }, uMistRes:{ value:new THREE.Vector2() }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(480, 216) },
     tNoise: { value: null }, uCam: { value: new THREE.Vector3() }
   };
   const F = { U, atmo: [], rain: [] };
@@ -44,27 +44,27 @@ function build(THREE, S, Hero) {
   // Volumetric air is integrated in light.js. Only the small additive glows stay here.
   // ---- 光の輪（灯りやネオンのまわり） ----
   const haloFS = `varying vec2 vUv; ${DEPTHCUT} uniform vec3 uC; uniform float uK;
-    void main(){ if (hidden()) discard; float r = length(vUv - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 2.4); gl_FragColor = vec4(uC * uK * a, 1.0); }`;
+    void main(){ if (hidden()) discard; float r = length(vUv - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 2.8); gl_FragColor = vec4(uC * uK * a, 1.0); }`;
   for (const h of S.halos) { const m = new THREE.Mesh(new THREE.PlaneGeometry(h.r * 2, h.r * 2), addMat({ vertexShader: VS, fragmentShader: haloFS,
-      uniforms: { uC: { value: new THREE.Vector3(h.c[0], h.c[1], h.c[2]) }, uK: { value: h.k }, tDepth: U.tDepth, uRes: U.uRes } }));
+      uniforms: { uC: { value: new THREE.Vector3(h.c[0], h.c[1], h.c[2]) }, uK: { value: h.k }, tDepth: U.tDepth, uMistRes: U.uMistRes } }));
     m.position.set(h.x, h.y, -h.D + 0.5); onAtmo(m); h.mesh = m; }
 
   // ---- 雨（落ちる短い線。光の近くだけ明るい）と、地面のしぶき ----
-  { const N = 2850, pos = new Float32Array(N * 6), seed = new Float32Array(N * 2), end = new Float32Array(N * 2), r = mulberry(11);
+  { const N = 2600, pos = new Float32Array(N * 6), seed = new Float32Array(N * 2), end = new Float32Array(N * 2), r = mulberry(11);
     for (let i = 0; i < N; i++) { const x = r() * 1000, D = -140 + r() * r() * 620, s = r();
       for (let k = 0; k < 2; k++) { pos[i * 6 + k * 3] = x; pos[i * 6 + k * 3 + 1] = 0; pos[i * 6 + k * 3 + 2] = -D; seed[i * 2 + k] = s; end[i * 2 + k] = k; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, uniforms: U,
       vertexShader: `attribute float aSeed, aEnd; uniform float uTime; uniform vec3 uCam; varying vec3 vC; ${LIGHTS}
         void main(){ float H = 250.0, sp = 300.0 + aSeed * 90.0; float y = H - mod(aSeed * 917.0 + uTime * sp, H);
-          float len = 6.0 + aSeed * 7.0; vec3 p = vec3(uCam.x + mod(position.x - uCam.x + 500.0, 1000.0) - 500.0, y - aEnd * len, position.z);
-          p.x += (y - aEnd * len) * 0.18;
-          vec3 lit = vec3(0.083, 0.123, 0.18); vec3 L; for (int i = 0; i < NL; i++) lit += lightAt(p, i, L) * 0.5;
-          vC = lit * (aEnd > 0.5 ? 0.25 : 1.0) * (0.53 + aSeed * 0.6);
+          float len = 5.0 + aSeed * 8.0; vec3 p = vec3(uCam.x + mod(position.x - uCam.x + 500.0, 1000.0) - 500.0, y - aEnd * len, position.z);
+          p.x += (y - aEnd * len) * (.092+.063*aSeed);
+          vec3 lit = vec3(0.079, 0.113, 0.17); vec3 L; for (int i = 0; i < NL; i++) lit += lightAt(p, i, L) * .81;
+          vC = lit * (aEnd > 0.5 ? 0.25 : 1.0) * (.57+aSeed*.76);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` }));
     m.layers.set(2); m.frustumCulled = false; S.scene.add(m); F.rain.push(m); }
-  { const N = 520, pos = new Float32Array(N * 3), seed = new Float32Array(N), r = mulberry(23);
+  { const N = 835, pos = new Float32Array(N * 3), seed = new Float32Array(N), r = mulberry(23);
     for (let i = 0; i < N; i++) { const far = r() < 0.25; pos[i * 3] = far ? 400 + r() * 220 : r() * 1000; pos[i * 3 + 1] = 0.6; pos[i * 3 + 2] = far ? -(46 + r() * 300) : -(-150 + r() * 196); seed[i] = r() + (far ? 2 : 0); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, uniforms: U,
@@ -73,7 +73,7 @@ function build(THREE, S, Hero) {
           vec3 p = position; if (aSeed < 2.0) p.x = uCam.x + mod(position.x + cyc * 37.0 - uCam.x + 500.0, 1000.0) - 500.0; else p.z += mod(cyc * 53.0, 60.0);
           p.y += ph * 2.5;
           vec3 lit = vec3(0.03, 0.04, 0.06); vec3 L; for (int i = 0; i < NL; i++) lit += lightAt(p, i, L) * 0.6;
-          vC = lit * step(ph, 0.22); gl_PointSize = ph < 0.1 ? 1.0 : 2.0;
+          vC = lit * step(ph, 0.22); gl_PointSize = ph < 0.1 ? 2.4 : 1.4;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` }));
     m.layers.set(2); m.frustumCulled = false; S.scene.add(m); F.rain.push(m); }
@@ -95,10 +95,13 @@ function build(THREE, S, Hero) {
         for (int i = 0; i < NL; i++) { vec3 c = lightAt(vW, i, L);
           float lam = max(dot(N, L), 0.0) * 0.8 + max(L.z, 0.0) * 0.18 + 0.2;     // 0.2 は、濡れた床や壁からの照り返しのぶん
           float rim = e * pow(max(dot(normalize(nxy + vec2(0.0001)), normalize(L.xy + vec2(0.0001))), 0.0), 2.0) * (0.35 + 0.65 * length(L.xy));
+          // Shoulder for overlapping street / blade / impact lights. Keep the original sprite palette in the core.
+          c *= (i<2?.64:1.)/(1.+.31*max(c.r,max(c.g,c.b)));
           sum += c * (lam * .63 + rim * .69 * uRim); sheen += c * rim * uRim; tot += c; }
         // その2：縁の光が足りない所だけ、その場の光の色で細い輪郭を足す（下限）
         float have = dot(sheen, vec3(0.3, 0.59, 0.11)), tl = max(dot(tot, vec3(0.3, 0.59, 0.11)), 0.001);
         sheen += tot / tl * max(uSee * 0.42 - have, 0.0) * e;
+        float peak=max(sum.r,max(sum.g,sum.b));sum*=min(1.,(1.12+.105*peak)/max(.01,peak));
         gl_FragColor = vec4(a.rgb * sum + (a.rgb * 0.35 + 0.16) * sheen * 0.55, 1.0); }` }));   // 縁の光の一部は、地の色に関係なく乗せる（暗い服が背景に沈まないように）
   hero.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tA, alphaTest: 0.5, side: THREE.DoubleSide });
   hero.customDepthMaterial.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', 'vUv = vec2(uv.x, 1.0 - uv.y);'); };
@@ -108,7 +111,7 @@ function build(THREE, S, Hero) {
     fragmentShader: `varying vec3 vW; varying vec2 vUv; ${LIGHTS} ${DEPTHCUT} uniform float uSee; uniform vec3 uFogAmb;
       void main(){ if (hidden()) discard; vec2 q = (vUv - 0.5) * 2.0; float a = pow(max(1.0 - dot(q, q), 0.0), 1.6);
         vec3 lit = uFogAmb * 1.6; vec3 L; for (int i = 0; i < NL; i++) lit += lightAt(vW, i, L) * 0.3;
-        gl_FragColor = vec4(lit * a * uSee * 0.5, 1.0); }` }));
+        gl_FragColor = vec4(min(lit,vec3(.63)) * a * uSee * .44, 1.0); }` }));
   onAtmo(back); F.back = back; F.backU = backU;
   F.hero = hero; F.heroU = heroU;
   F.setHero = function (o, groundY) { tA.image.data.set(o.a); tB.image.data.set(o.b); tA.needsUpdate = tB.needsUpdate = true;

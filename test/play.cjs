@@ -6,7 +6,8 @@ const inputBlock=s=>s.split('// ---- 入力')[1].split('// 雨の音')[0];
 assert.equal(hash(source('sim')),'abda85573a1f52ced4bf7c310d2989cdcaf2fca3b39ae3c592118dada1b250d2');
 assert.equal(hash(source('hero')),'218a9582eb2a608be870bae94056cd8b0a5704fa1d7328f5f448fc1d292e02be');
 assert.equal(hash(inputBlock(source('main'))),'076578f36712510de9e60f44a6a632ffcb454c3f780b1175baa16240cf0f7780');
-if(process.argv[2])assert.equal(inputBlock(source('main')),inputBlock(source('main',process.argv[2])));
+const trace=process.argv.includes("--trace");
+if(!trace&&process.argv[2])assert.equal(inputBlock(source('main')),inputBlock(source('main',process.argv[2])));
 for(let name of ['level','sim','run'])require('../js/'+name+'.js');
 const Z=ZankoSim;
 function play(s,inp,n=1){
@@ -41,6 +42,7 @@ s.guard.dead=true;play(s,{right:true},60);assert.ok(s.cleared);
 console.log('PASS v0.2.9 fingerprints, dash jump, air dash, charge, combo, wall kick, checkpoints, respawn, boss gate');
 // Complete from the actual start, no mutation of state, teleportation or debug inputs.
 function race(){
+ const route=[];
  const s=TrainRun.create();
  let jump=0,lastJump=-60;
  for(let frame=0;frame<4800&&!s.cleared;frame++){
@@ -50,9 +52,11 @@ function race(){
   const gap=b.x-p.x;
   const i=going?{right:true,dash:true,autoDash:true,jump:jump-->0,attack:frame%8===1}:
    {left:gap<0&&(gap<-33||p.face===1),right:gap>0&&(gap>33||p.face===-1),attack:frame%8===2};
+  if(trace)route.push(i);
   play(s,i);
  }
  assert.ok(s.cleared&&s.guard.dead&&s.checks.every(c=>c.on));
  console.log('PASS start → clear',s.clock,'ticks,',s.count,'kills,',s.peak,'chain,',s.deaths,'deaths');
+ if(trace)console.log(JSON.stringify(route));
 }
 race();
