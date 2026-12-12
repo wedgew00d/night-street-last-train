@@ -1,0 +1,102 @@
+  html,body{margin:0;height:100%;background:#07080c;overflow:hidden;touch-action:none;
+    font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;color:#d8dde6;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #frame{position:fixed;inset:0;overflow:hidden}
+  #view{position:absolute;left:0;right:0;top:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;background:#000;flex:none}
+  #box{position:relative;flex:none}
+  #note{font-size:11px;color:#ffb84d;line-height:1.5}
+  /* UI はドットにしない（読みやすさ優先） */
+  #ver{position:absolute;left:14px;top:12px;font-size:10px;letter-spacing:.1em;color:rgba(232,244,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+  #bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;
+    padding:7px 12px;font-size:12px;letter-spacing:.05em;background:linear-gradient(transparent,rgba(7,8,12,.8) 60%);pointer-events:none}
+  #bar b{font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:1px 6px;margin-right:5px;font-size:11px}
+  body.touch #bar{display:none}
+  .stick{position:absolute;left:84px;bottom:92px;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.22);background:rgba(10,14,24,.22);display:none;pointer-events:none}
+  .stick.active{border-color:rgba(168,246,255,.6)}
+  .stick:not(.active){margin:0;left:26px;bottom:34px;top:auto}
+  .stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(168,246,255,.3);border:1px solid rgba(255,255,255,.5)}
+  .tbtn{position:absolute;display:none;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(168,246,255,.55);
+    color:#e3f8ff;background:rgba(10,14,24,.3);font:700 12px ui-monospace,Menlo,monospace;letter-spacing:1.5px;pointer-events:none}
+  .tbtn.jump{width:88px;height:88px;right:14px;bottom:34px}
+  .tbtn.attack{width:92px;height:92px;right:110px;bottom:10px;font:700 28px "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:0;border-color:rgba(255,255,255,.6)}
+  .tbtn.dash{width:84px;height:84px;right:54px;bottom:130px;border-color:rgba(255,226,168,.6);color:#ffe6bd}
+  .tbtn.on{transform:scale(.93);border-color:#fff;background:rgba(82,214,255,.45)}
+  body.touch .stick{display:block} body.touch .tbtn{display:flex}
+
+  #note{position:absolute;left:50%;top:40%;transform:translateX(-50%);display:none;max-width:80%}
+  #frame.band #view{top:0}
+  #ver span{display:block;margin-top:2px;opacity:.8}
+  .srow{display:block;margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#fff}
+  .srow input{display:block;width:100%;margin-top:7px;touch-action:pan-x}
+  .shint{font-size:10.5px;color:#9aa6b8;line-height:1.5;margin-top:4px}
+  #hud{position:absolute;left:0;top:0;pointer-events:none;background:none;image-rendering:auto}
+  .tbtn.use{width:70px;height:70px;right:150px;bottom:118px;border-color:rgba(41,242,214,.8);color:#d8fff8;font:700 22px "Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:0}
+  body.touch .tbtn.use{display:none} body.touch.near .tbtn.use{display:flex}
+
+:root{--ice:#82f2ed;--ink:#081620;--pad:max(18px,env(safe-area-inset-left));--top:max(16px,env(safe-area-inset-top));--right:max(16px,env(safe-area-inset-right))}
+button{font:600 13px system-ui;color:#e5faff;padding:10px;border:1px solid #80d9ed42;background:#0a2530;cursor:pointer;letter-spacing:.08em}
+button:active,button:hover,button.on{background:#164955;border-color:var(--ice)}
+[hidden]{display:none!important}
+#meters{position:absolute;top:var(--top);left:var(--pad);width:212px;height:52px;pointer-events:none;text-shadow:0 2px 3px #020c10;filter:drop-shadow(0 2px 6px #030510);font:bold 12px ui-monospace,monospace}
+#meters:before{position:absolute;content:"";inset:-18px -85px -17px -26px;background:linear-gradient(122deg,#030c16bd,transparent 79%);z-index:-1}
+.badge{width:44px;position:absolute;left:0;top:0;color:#fff}
+#district{position:absolute;top:1px;left:49px;white-space:pre;letter-spacing:1.7px;color:#cff9ff}
+#vital,#charge{position:absolute;top:23px;left:49px;width:160px;height:9px;transform:skew(-24deg);background:linear-gradient(to right,#87fcf9,#e1faf6 var(--value,100%),#37566690 var(--value,100%));mask-image:repeating-linear-gradient(to right,black 0,black 8px,transparent 8px,transparent 10px);filter:drop-shadow(0 0 5px cyan)}
+#vital.low{background:linear-gradient(to right,#fa3933,#ffad4e var(--value),#8f3f4252 var(--value))}
+#charge{height:3px;top:36px;transform-origin:left;background:var(--ice);box-shadow:0 0 8px var(--ice);mask:none}
+#time{position:absolute;left:49px;top:42px;font:11px monospace;letter-spacing:1.2px;color:#bbe7f0}
+#chain{position:absolute;top:66px;left:0;font:italic 900 22px system-ui;color:#ffd592;letter-spacing:1px}
+#route{position:absolute;top:0;left:0;right:0;height:2px;pointer-events:none;background:#59666b24}
+#fill{background:#83f9f5;box-shadow:0 0 10px #36efff;height:100%;transform-origin:left}
+#fxBtn,#fsBtn{height:40px;min-width:40px;position:absolute;right:var(--right);top:var(--top);display:flex;align-items:center;justify-content:center;padding:0 7px;z-index:19;border:1px solid #cdfffc61;background:#02121fb0;color:#defafa;font:bold 11px system-ui}
+#fxBtn svg{width:24px}
+#fsBtn{right:calc(var(--right) + 48px);display:none}
+body.touch #fsBtn{display:block}
+#fxPanel,#report{position:absolute;inset:0;z-index:15;display:none;background:#020814a8;backdrop-filter:blur(6px);padding:16px;align-items:center;justify-content:center}
+#fxPanel.show,#report{display:flex}
+.pauseWrap,#report section{max-width:min(85vw,550px);max-height:calc(100dvh - 76px);padding:22px;background:linear-gradient(135deg,#102531fa,#05121efd);border-top:2px solid var(--ice);box-shadow:0 16px 72px #01030870;overflow:auto;touch-action:pan-y}
+#fxPanel *,#fxPanel{touch-action:pan-y}
+.head{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;line-height:1}
+.head strong,#report h1{font:italic 1000 30px system-ui;color:white;letter-spacing:-.04em}
+.head b,#report small{font:800 12px monospace;color:var(--ice);letter-spacing:3px}
+#ver{position:static;height:auto;letter-spacing:.09em;font:12px monospace;color:#9bb5c6}
+#resume,#again{display:block;width:100%;font-size:15px;color:#061621;background:var(--ice);margin:12px auto;font-weight:bold}
+.choices,#fxList{display:grid;gap:6px;grid-template-columns:1fr 1fr}
+#how{padding:13px 0;color:#cde3e8;font-size:12px;line-height:1.75}
+#how span{color:#97b7bd;font-size:11px}
+.pbtn{text-align:left;font-size:11px;color:#aac7d2}
+.pbtn.on{color:#d2ffff;border-color:#338591}
+.pbtn:disabled{opacity:.45}
+.srow,.shint,.master{grid-column:1/-1}
+#report{z-index:20;text-align:center}
+#report h1{font-size:clamp(28px,8vw,60px);line-height:1;margin:.4em 0}
+#results{font:bold clamp(12px,2vw,17px) monospace;white-space:pre-wrap}
+#best{font:700 17px monospace;color:#ffba71}
+#warning{position:absolute;left:50%;top:22%;transform:translateX(-50%);color:#ff9e65;border-bottom:2px solid currentColor;font:700 14px system-ui;text-shadow:0 2px 3px #000;pointer-events:none}
+#bar{transition:opacity .6s;padding:16px 8px;background:linear-gradient(transparent,#0208139c);color:#daeff1;font-size:11px}
+#bar.fade,.clean #meters,.clean #hud,.clean #route,.clean #bar,.clean #fxBtn,.clean #fsBtn,.ended .tbtn,.ended .stick,.paused .tbtn,.paused .stick{opacity:0}
+.touch .tbtn,.touch .stick{background:#08192f52;border:1px solid #d6f5ff72;text-shadow:0 2px 5px black}
+.touch .tbtn.attack{background:#0250584f;border-color:#71fcfaad;box-shadow:inset 0 0 13px #64f3ff18}
+.touch .tbtn.on{background:#227392a6;border-color:white}
+.touch .tbtn.dash{border-color:#fdd1839c}
+@media(max-width:720px),(max-height:530px){#meters{transform:scale(.77);transform-origin:top left}#bar{display:none}#fxBtn,#fsBtn{height:34px;min-width:34px}#fxBtn svg{width:18px}.pauseWrap{padding:14px}#heroBtn,.choices button{font-size:11px}#fxList .pbtn{padding:8px 4px}.tbtn.jump{right:max(14px,env(safe-area-inset-right))}}
+@media(max-height:335px){.touch .tbtn{zoom:.8}.touch .stick{zoom:.8}}
+
+#fxPanel.show {touch-action:pan-y}
+#frame:has(#fxPanel.show){touch-action:pan-y}
+body.paused,html:has(body.paused){touch-action:pan-y}
+#frame.band #view{background:#020912}
+#frame.band{background:linear-gradient(160deg,#091d2a,#060810)}
+#frame.band #meters{top:10px}
+#frame.band .stick:not(.active){left:12px;bottom:46px}
+#frame.band .tbtn.use{right:140px;bottom:222px}
+#frame.band #warning{top:70px}
+#frame.band:after{content:"NIGHT STREET    /    LAST TRAIN";color:#67a3ad66;font:bold 11px monospace;letter-spacing:3px;position:absolute;left:18px;bottom:37%;pointer-events:none}
+#results{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;white-space:nowrap;align-items:center}
+#results span{padding:5px 10px;font-size:clamp(12px,1.8vw,16px)}
+#results span+span{border-left:1px solid #9af3f767}
+#report section{width:min(540px,86vw);max-height:calc(100dvh - 62px)}
+@media(max-width:520px){#results{grid-template-columns:repeat(2,1fr)}#results span:nth-child(3){border:0}#report small{font-size:10px;letter-spacing:2px}.head strong{font-size:24px}}
+@media(max-height:410px){#report h1{font-size:40px}#report section{padding:13px 14px}#report #again{margin:0}#report #best{margin:11px 0}}

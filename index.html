@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>NIGHT STREET  /  LAST TRAIN  v0.3.0</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="frame">
+  <div id="view"><canvas id="c"></canvas></div>
+  <canvas id="hud"></canvas>
+  <div id="note"></div>
+  <div id="meters">
+    <div class="badge"><svg viewBox="0 0 48 48"><path fill="#8ef6f3" d="m23 2 21 12v20L23 46 4 34V14Zm0 3L7 15v17l16 10 18-10V15Z"/><path fill="currentColor" d="M12 29 27 12h6L18 29zm6 7 16-18h4L22 36z"/></svg></div>
+    <div id="district">01 / 雨の七番街</div>
+    <div id="vital"></div><div id="charge"></div>
+    <div id="time">00:00.00</div>
+    <div id="chain"></div>
+  </div>
+  <div id="route"><div id="fill"></div></div>
+  <div id="warning" hidden>⚠　突進</div>
+  <button id="fsBtn" aria-label="全画面"></button>
+  <button id="fxBtn" aria-label="ポーズ・設定" title="ポーズ・設定（Esc）"><svg viewBox="0 0 32 32"><path d="M11 7v18M21 7v18" stroke="currentColor" stroke-width="4"/></svg></button>
+  <div id="fxPanel">
+    <div class="pauseWrap">
+      <div class="head"><strong>NIGHT STREET</strong><b>LAST TRAIN</b></div>
+      <p id="ver"></p>
+      <button id="resume">ゲームに戻る　▸</button>
+      <div class="choices"><button id="heroBtn"></button><button id="music"></button><button id="quality"></button><button id="restart">最初から</button></div>
+      <div id="how"><b>夜行ホームを目指して右へ</b><br>
+      左右の移動を2度押しすると連続ダッシュ。スマホはDASHをタップしてからJUMPで大きく跳べる。斬撃で敵の弾も消せるよ。長押しで溜めて、離すと大技。<br>
+      <span>PC　A / D 移動　左クリック 斬る　右クリック ジャンプ・空中ダッシュ　E 調べる　H キャラ　U HUD　M 音楽　P 演出</span></div>
+      <div id="fxList"></div>
+    </div>
+  </div>
+  <div id="report" hidden><section><small>NIGHT STREET　 /　 LAST TRAIN</small><h1>STAGE CLEAR</h1>
+    <div id="results"></div><p id="best"></p><button id="again">もう一度走る　↻</button></section></div>
+  <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
+  <div class="tbtn dash" data-act="dash">DASH</div>
+  <div class="tbtn attack" data-act="attack">斬</div>
+  <div class="tbtn jump" data-act="jump">JUMP</div>
+  <div class="tbtn use" data-act="interact">調</div>
+  <div id="bar"><span><b>A</b><b>D</b> 移動・2度押しダッシュ</span><span><b>左クリック</b> 斬撃・長押しで溜め</span><span><b>右クリック</b> ジャンプ・空中ダッシュ</span><span><b>E</b> 調べる</span><span><b>Esc</b> 設定</span></div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="js/level.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/run.js"></script>
+<script src="js/light.js"></script>
+<script src="js/steam.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/fragments.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
