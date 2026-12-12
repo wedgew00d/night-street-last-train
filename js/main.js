@@ -2,7 +2,7 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.6.0';
+const VERSION = 'v0.7.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
@@ -29,6 +29,14 @@ function saveAction(){
   const prefs={modern:actionOn};
   for(const k of actionKeys)prefs[k]=FX[k];
   try{localStorage.setItem(actionStore,JSON.stringify(prefs));}catch(_){}
+}
+const costumeStore='night-street-last-train.costume.1';
+let detailed=true;
+try{detailed=localStorage.getItem(costumeStore)!=='classic';}catch(_){}
+function toggleCostume(){
+  detailed=!detailed;
+  try{localStorage.setItem(costumeStore,detailed?'detail':'classic');}catch(_){}
+  fxUI();
 }
 const on=k=>FX.on && FX[k] && (actionOn||!actionKeys.includes(k));
 let SEE = 3;                       // 主人公の見え方（0=素のまま 〜 4）。演出の入切とは別に効く
@@ -196,7 +204,10 @@ function tick() {
   if(on('smoke')&&on('atmo')&&R.t%2===0)steam.tick(cam.x,p,GROUNDY);
 }
 function update() {
-  const o = current.sprite(A,sim,on); F.setHero(o, GROUNDY);
+  const skin=F.costume;
+  skin.begin(detailed,on('stroke'));
+  const o = current.sprite(A,sim,on,detailed?skin.paint:null);
+  F.setHero(o, GROUNDY);
   foot.position.x = sim.p.x;foot.position.y=sim.L.floor(sim.p.x)+.33; foot.material.opacity = 0.5 * clamp(1 - (GROUNDY - sim.p.y-foot.position.y) / 70, 0, 1); foot.visible = !sim.p.dead;
   ACT.update(GROUNDY, tSec);splinters.draw(on);current.draw(A,sim.p,on);
   hitI *= 0.76; hitL.intensity = hitI < 0.02 ? 0 : hitI*(on("impact")?.61:1);
@@ -348,6 +359,11 @@ function fxUI() { const box = $('fxList'); box.innerHTML = '';
   all.id='switchFX'; all.disabled=!FX.on;
   all.onclick=toggleAction;
   box.insertBefore(all,box.children[1]);
+  const mode=document.createElement('button');
+  mode.textContent='キャラ描画　'+(detailed?'精細 v0.7':'ドット v0.6')+'　[ B ]';
+  mode.className='pbtn master'+(detailed?' on':'');
+  mode.id='switchSkin'; mode.onclick=toggleCostume;
+  box.insertBefore(mode,all);
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { SEE = +sl.value; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろの霧・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
@@ -413,6 +429,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'&&(!hud.panel||paused)){pause(!paused);e.stopImmediatePropagation();return;}
  if(e.code==='KeyM')setTimeout(soundUI,0);
  if(e.code==='KeyU')hide(!hiddenUI);
+ if(e.code==='KeyB'&&!e.repeat&&!hud.panel)toggleCostume();
  if(e.code==='KeyV'&&!e.repeat&&FX.on&&!hud.panel)toggleAction();
 },true);
 function paintHUD(){

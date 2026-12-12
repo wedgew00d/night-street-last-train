@@ -320,12 +320,25 @@ function fxStep(){
 // 板の中身：色（RGBA。A は 体=255、光る色=100）と、面の向き（R,G=向き、B=光る色、A=縁の強さ）
 const texA=new Uint8Array(N*4), texB=new Uint8Array(N*4);
 const out={a:texA,b:texB,x:0,y:0,light:null,SW,SH,OX,OY};
-function render(A,s){
+function render(A,s,paint){
   const p=s.p,cx=Math.round(p.x)-OX,cy=Math.round(p.y)-OY;
   fb.fill(0);
   for(const g of A.ghosts)if(g.life<8)drawHero(A,g.pose,cx,cy,1,g.life*2+2);
   let tip=null;
-  if(!p.dead&&!(p.inv>0&&p.stun<=0&&(R.t&3)<2)){const full=p.charge>=C.CHARGE_T&&(R.t&7)<2;tip=drawHero(A,A.pose,cx,cy,full?2:0).tip}
+  if(!p.dead&&!(p.inv>0&&p.stun<=0&&(R.t&3)<2)){const full=p.charge>=C.CHARGE_T&&(R.t&7)<2;if(!paint)tip=drawHero(A,A.pose,cx,cy,full?2:0).tip;
+    else{
+      // Render the same joint positions into the finer material atlas. Ghosts and
+      // event pixels stay on the original layer, as does the blade in v0.5 mode.
+      const sk=skeleton(A.pose),b=sk.blade,f=A.pose.face;
+      const fine=paint(A,sk,full);
+      if(b){
+        const ax=sk.armF[2],ay=sk.armF[3],tx=sk.sh[0]+Math.cos(b.ang)*b.reach,ty=sk.sh[1]+Math.sin(b.ang)*b.reach;
+        const r=Math.round;
+        const stroke=(stamp,col)=>{for(const [x,y] of stamp)lineFB(OX+f*(r(ax)+x),OY-1+r(ay)+y,OX+f*(r(tx)+x),OY-1+r(ty)+y,full?P.BLW:col)};
+        if(!fine){stroke(S3,b.held?P.SB3:P.SB2);stroke(S2,b.held?P.SB2:P.SB1);stroke(S1,b.held?P.SB1:P.SBW);}
+        tip=[OX+f*r((ax+tx)/2),OY-1+r((ay+ty)/2),b.held];
+      }
+    }}
   for(const a of A.arcs)drawArc(a,cx,cy);
   for(const q of R.parts){const x=Math.round(q.x)-cx,y=Math.round(q.y)-cy,u=q.life/q.max;
     if(q.k==='dust'){put(x,y,P.DUST);if(u>0.5){put(x+1,y,P.DUST);put(x,y-1,P.DUST)}}

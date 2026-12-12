@@ -1,14 +1,24 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.6.0　2026-12-13
+v0.7.0　2026-12-13　ローカル試遊版
 
-[PC・通常ブラウザで遊ぶ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
+公開中の v0.6.0　[PC・通常ブラウザ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
 
 ![高架下で最終列車と並走する主人公](comparison/frames/bmob616.webp)
 
-**遊ぶには** 上記のリンク、またはダウンロードして展開した `index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+**v0.7.0 で遊ぶには** 単体の `Night-Street-Last-Train-v070.html` または ZIP 内の `source/index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+
+## まずは B、V、H で見比べる
+
+| 変更するもの | PC | ポーズ画面 | 選択肢 |
+|---|---|---|---|
+| キャラの描画 | B | キャラ描画 | 精細 v0.7 ／ ドット v0.6 |
+| アクションの演出 | V | アクション演出 | v0.6 ／ 旧版 v0.5 |
+| 操作するキャラ | H | 操作キャラ | 主人公 ／ フードの男 |
+
+キャラ描画とアクション演出は独立しています。例えば、銀髪と服を精細に描きながら、ダッシュ時の残像と斬撃は旧版にできます。最初は精細キャラと v0.6 演出。B でドットに、さらに V で旧版の演出に戻せます。B・V と演出の個別4項目をブラウザに保存します。端末や URL、ローカルファイルの場所が変わった場合は設定が引き継がれないことがあります。
 
 ## 試し方
 
@@ -24,11 +34,11 @@ v0.6.0　2026-12-13
 - v0.6 では「セイバーの軌跡・溜め」「ダッシュの後流・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に切り替えられます。屈折は命中、撃破、溜め解放に付随する効果です。
 - 画質は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンを押して軽量 1×を選べます。画質は再読み込みで初期値に戻ります。
 - 旧版 v0.5 も引き続き選べます。選択した版と v0.6 の4項目は保存可能なブラウザで次回も維持します。旧版に切り替えても v0.6 の設定は失われません。
-- 下記の手順で生成できる `Night-Street-Compare-v060.html` は6場面の静止画比較です。左右の境界をドラッグするか、矢印とスペースを使います。「2× 拡大」で手元を確認できます。左右は実際の v0.5.0 と v0.6.0 の単体 HTML からの出力です。
+- `Night-Street-Compare-v070.html` で同じ6場面を比較できます。最初は並列3倍。ドラッグすると同じ位置を重ねて比較でき、「1× 全体」で画面全体に戻ります。左は v0.6.0、右は v0.7.0 のゲームから撮影しました。
 
 ## バージョンと資料
 
-[v0.5.0](https://github.com/wedgew00d/night-street-last-train/tree/85278ec0532d7fb2e0baaaf30af4779faa658431) を基にしています。各リリースを [ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
+[v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) を基にしています。各リリースを [ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
 
 | 版 | 確認できる内容 |
 |---|---|
@@ -36,7 +46,8 @@ v0.6.0　2026-12-13
 | [LAST TRAIN v0.3.0](history/v030.md) | 連続ダッシュとセイバーを軸に再構成したコース |
 | [LAST TRAIN v0.4.0](history/v040.md) | ネオン、雨、観覧車、冷却塔の描画改訂と画質設定 |
 | [LAST TRAIN v0.5.0](history/v050.md) | 最終列車、橋脚の影、動く光と反射、走行音、検証方法 |
-| [LAST TRAIN v0.6.0](NOTES.md) | 斬撃と溜め、ダッシュの後流、火花、局所的な屈折、描画負荷の検証 |
+| [LAST TRAIN v0.6.0](history/v060.md) | 斬撃と溜め、ダッシュの後流、火花、局所的な屈折、描画負荷の検証 |
+| [LAST TRAIN v0.7.0](NOTES.md) | キャラの材質、髪と裾、手元の描写、旧版との比較 |
 
 ## 起動と操作
 
@@ -64,7 +75,7 @@ v0.6.0　2026-12-13
 
 基準は [wedgew00d/night-street v0.2.9](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) です。元版を変更せず別フォルダに作成しました。元版へのコミットや Pages の設定変更は行っていません。描画ライブラリ three.js r128 と通信ポートレート4枚は元版の同梱物を継承しています。
 
-- 元版から js/sim.js と js/hero.js をそのまま使用。js/main.js 内の入力処理も同一です。初期位置、BAR 前の制御盤、補給機、張り紙を引き継ぎ、その先をアクション用に再設計しました。元版の自由散策用の全オブジェクトや台詞は引き継いでいません。
+- v0.3.0 では元版から js/sim.js と js/hero.js をそのまま使用。v0.7.0 では hero.js の描画部分に精細版の呼び出しを追加。js/main.js 内の入力処理も同一です。初期位置、BAR 前の制御盤、補給機、張り紙を引き継ぎ、その先をアクション用に再設計しました。元版の自由散策用の全オブジェクトや台詞は引き継いでいません。
 - 変更対象は舞台、敵の構成と耐久、光、蒸気、UI、演出、ステージ進行。操作の体感は端末のフレーム時間にも依存します。
 - バランスと描画の検証方法は [制作ノート](NOTES.md) にあります。
 
@@ -78,18 +89,21 @@ python3 tools/build_compare.py
 node test/play.cjs
 node test/rail.cjs
 node test/action.cjs
-python3 test/action.py Night-Street-Last-Train-v060.html
-python3 test/browser.py Night-Street-Last-Train-v060.html
-python3 test/render.py Night-Street-Last-Train-v060.html
-python3 test/passage.py Night-Street-Last-Train-v060.html
-python3 test/compare.py Night-Street-Compare-v060.html
+node test/costume.cjs
+python3 test/modes.py Night-Street-Last-Train-v070.html
+python3 test/action.py Night-Street-Last-Train-v070.html
+python3 test/browser.py Night-Street-Last-Train-v070.html
+python3 test/render.py Night-Street-Last-Train-v070.html
+python3 test/passage.py Night-Street-Last-Train-v070.html
+python3 test/compare.py Night-Street-Compare-v070.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-画像の再撮影だけは前版の単体 HTML も使います。必要に応じて [v0.5.0 のソース](https://github.com/wedgew00d/night-street-last-train/tree/85278ec0532d7fb2e0baaaf30af4779faa658431) の tools/build.py で生成してください。次のコマンドは同梱の比較用画像を更新します。
+画像を再撮影する場合と、旧キャラの出力を前版と照合する場合は前版の単体 HTML も使います。必要に応じて [v0.6.0 のソース](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の tools/build.py で生成してください。次のコマンドは同梱の比較用画像を更新します。
 
 ```sh
-python3 tools/capture.py ../Night-Street-Last-Train-v050.html Night-Street-Last-Train-v060.html
+python3 test/modes.py Night-Street-Last-Train-v070.html ../Night-Street-Last-Train-v060.html
+python3 tools/capture.py ../Night-Street-Last-Train-v060.html Night-Street-Last-Train-v070.html
 python3 tools/build_compare.py
 ```

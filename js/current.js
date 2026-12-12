@@ -427,8 +427,8 @@ function build(T,S,Y){
  // The original pose renderer owns the palette and tip positions. Only its old
  // embellishments are hidden for the new path. A/B switching does not reset time.
  const spare=Object.create(null),empty=[],visible=[];
- function sprite(A,s,fx){
-    if(!fx('stroke')&&!fx('rush')&&!fx('impact'))return G.Hero.render(A,s);
+ function sprite(A,s,fx,paint){
+    if(!fx('stroke')&&!fx('rush')&&!fx('impact'))return G.Hero.render(A,s,paint);
     Object.assign(spare,A);
     if(fx('stroke'))spare.arcs=empty;
     if(fx('rush'))spare.ghosts=empty;
@@ -442,7 +442,7 @@ function build(T,S,Y){
     }
     R.parts=visible;
     try{
-     const o=G.Hero.render(spare,s);
+     const o=G.Hero.render(spare,s,paint);
      if(fx('stroke')){
       const a=A.arcs.find(q=>q.live&&vfx.history.has(q));
       if(a){

@@ -85,10 +85,29 @@ function build(THREE, S, Hero) {
   const mkTex = () => { const t = new THREE.DataTexture(new Uint8Array(Hero.SW * Hero.SH * 4), Hero.SW, Hero.SH, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
   const tA = mkTex(), tB = mkTex();
   const heroU = Object.assign({ tA: { value: tA }, tB: { value: tB }, uModel: { value: new THREE.Matrix4() }, uAmb: { value: S.ambient }, uRim: { value: 1 }, uEmit: { value: 1.3 }, uSee: { value: 0 } }, U);
+  F.costume=G.Costume.build(THREE,heroU);
   const hero = new THREE.Mesh(new THREE.PlaneGeometry(Hero.SW, Hero.SH), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: heroU,
     vertexShader: `uniform mat4 uModel; varying vec3 vW; varying vec2 vUv; void main(){ vUv = vec2(uv.x, 1.0 - uv.y); vW = (uModel * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform sampler2D tA, tB; uniform vec3 uAmb; uniform float uRim, uEmit, uSee; ${LIGHTS}
-      void main(){ vec4 a = texture2D(tA, vUv); if (a.a < 0.2 || vW.y < 0.0) discard; vec4 b = texture2D(tB, vUv);
+      ${G.Costume.glsl}
+      void main(){
+        if(vW.y<0.)discard;
+        vec4 a=texture2D(tA,vUv);
+        if(uSuit>.5){
+          vec2 actor=vUv*vec2(256.,144.)-vec2(128.5,103.5);
+          if(uEdge>.5){
+            vec3 blade=energy(actor);
+            if(blade.b>0.){gl_FragColor=vec4(blade,1.);return;}
+          }
+          vec2 coord=(actor+vec2(32.,56.))/vec2(64.,64.);
+          if(min(coord.x,coord.y)>=0. && max(coord.x,coord.y)<1.){
+            vec4 paint=texture2D(tSuit,coord);
+            if(paint.a>.0 && (a.a==0.||a.a>.6)){
+              gl_FragColor=vec4(dress(paint,texture2D(tForm,coord)),1.);return;
+            }
+          }
+        }
+        if(a.a < .2)discard; vec4 b = texture2D(tB, vUv);
         if (b.b > 0.5) { gl_FragColor = vec4(a.rgb * uEmit, 1.0); return; }
         vec2 nxy = b.rg * 2.0 - 1.0; float e = b.a;
         vec3 N = normalize(vec3(nxy * 1.5, 1.0 - e * 0.7));

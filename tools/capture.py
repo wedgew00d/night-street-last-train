@@ -10,8 +10,8 @@ errors=[]
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
  # Each side receives identical commands, timestamps, pose selection and RNG.
- charge=[dict(right=k<89, dash=k<89, autoDash=k<89, attack=k==1 or 25<=k<89) for k in range(115)]
- for case,seq,frames in [('run',route,[72,86,477]),('full',charge,[109]),('white',route,[72]),('mob',route,[616])]:
+ intro=[{}]*42+[dict(right=True)]*42+[dict(right=True,dash=True,autoDash=True,attack=i==0 or i==24) for i in range(52)]
+ for case,seq,frames in [('run',intro,[20,68,91]),('white',intro,[20,91]),('mob',route,[616])]:
   touch=case=='mob'
   for label,doc in [('a',sys.argv[1]),('b',sys.argv[2])]:
    pg=browser.new_page(viewport={'width':873,'height':394} if touch else {'width':1152,'height':648},device_scale_factor=2.55 if touch else 1,is_mobile=touch,has_touch=touch)

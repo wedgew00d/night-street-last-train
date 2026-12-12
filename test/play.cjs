@@ -4,10 +4,16 @@ const source=(name,root=path.resolve(__dirname,'..'))=>fs.readFileSync(path.join
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 const inputBlock=s=>s.split('// ---- 入力')[1].split('// 雨の音')[0];
 assert.equal(hash(source('sim')),'abda85573a1f52ced4bf7c310d2989cdcaf2fca3b39ae3c592118dada1b250d2');
-assert.equal(hash(source('hero')),'218a9582eb2a608be870bae94056cd8b0a5704fa1d7328f5f448fc1d292e02be');
+// v0.7 adds a drawing callback to render(). The entire actor implementation
+// above it, including IK, animation and legacy drawings, remains at v0.2.9.
+const actorBlock=s=>s.split('function render(')[0];
+assert.equal(hash(actorBlock(source('hero'))),'a9ef696b1958241275e5f66635fa0c007bb35593ef25ed00408d0ebaf7331f25');
 assert.equal(hash(inputBlock(source('main'))),'076578f36712510de9e60f44a6a632ffcb454c3f780b1175baa16240cf0f7780');
 const trace=process.argv.includes("--trace");
-if(!trace&&process.argv[2])assert.equal(inputBlock(source('main')),inputBlock(source('main',process.argv[2])));
+if(!trace&&process.argv[2]){
+  assert.equal(inputBlock(source('main')),inputBlock(source('main',process.argv[2])));
+  assert.equal(actorBlock(source('hero')),actorBlock(source('hero',process.argv[2])));
+}
 for(let name of ['level','sim','run'])require('../js/'+name+'.js');
 const Z=ZankoSim;
 function play(s,inp,n=1){
