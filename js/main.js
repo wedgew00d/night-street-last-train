@@ -2,7 +2,7 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.4.0';
+const VERSION = 'v0.5.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
@@ -11,8 +11,8 @@ const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
 // 演出の入切（保存しない）。被写界深度は遠景と手前の外縁だけに掛ける
-const FX = { on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
-const FXKEYS = [['on', '演出ぜんぶ'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
+const FX = { rail:true,on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
+const FXKEYS = [['on', '演出ぜんぶ'], ['rail','列車の投光・窓明かり'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['dofFront', '　└ 手前もぼかす'], ['grade', '色調整・ビネット・粒'], ['hud', 'HUD のにじみ']];
 const on = k => FX.on && FX[k];
 let SEE = 3;                       // 主人公の見え方（0=素のまま 〜 4）。演出の入切とは別に効く
@@ -65,8 +65,11 @@ const mFinal = pmat(`varying vec2 v;
     float coc = uOn.z * clamp((D - 115.0) / 1020.0, 0.0, 0.74);
     coc = max(coc, uOn.z * uFront * clamp((-D - 52.0) / 62.0, 0.0, 0.92));
     c = mix(c, texture2D(tBlur, v).rgb, coc);
-    c += texture2D(tAtmo, v).rgb * uOn.y;                         // 霧と光は、なめらかなまま重ねる
-    c += (texture2D(tB1, v).rgb * 0.47 + texture2D(tB2, v).rgb * 0.81) * uOn.x;
+    // Keep the playable plane legible where blade, headlight and street lamp overlap.
+    float focus=smoothstep(1.,11.,abs(D));
+    vec3 air=texture2D(tAtmo,v).rgb;
+    c+=air*uOn.y*(.51+.49*focus)/(1.+.44*max(air.r,max(air.g,air.b)));                         // 霧と光は、なめらかなまま重ねる
+    c += (texture2D(tB1, v).rgb * 0.47 + texture2D(tB2, v).rgb * 0.71) * uOn.x*(.53+.47*focus);
     c = max(c, vec3(0.0)); vec3 hi = .69+.31*(1.-exp(-max(c-.69,vec3(0.))*3.22));
     c = mix(c,hi,step(.69,c));
     if (uOn.w > 0.5) {
@@ -147,7 +150,7 @@ function onEvent(e) {
   else if(e.t==='heal'||e.t==='check'){hitL.color.set(0x87ffdb);hitL.position.set(e.x,24,8);hitI=1.6;}
   else if(e.t==='switch'){unlocked=true;say('open','あの店、まだ灯りがつくんだね。','smile');}
   else if(e.t==='clear'){finish();}
-  else if(e.t==='respawn'){cam.x=e.x;A.lastX=e.x;}
+  else if(e.t==='respawn'){cam.x=e.x;A.lastX=e.x;if(e.x<2800)Express.reset(S.rail);}
 }
 let hitI = 0, nearWas = false;
 
@@ -160,7 +163,7 @@ function tick() {
     if (padEdge.close) { hud.close(); padBlock = true; } else if (padEdge.next) { hud.next(); padBlock = true; }      // パッド：×・□・△・十字キー上で送る、○・OPTIONS で閉じる
     return; }
   const inp = readInput();
-  TrainRun.step(sim,inp); story();
+  TrainRun.step(sim,inp); Express.tick(S.rail,sim.p.x); story();
   for (const e of sim.events) { splinters.event(e); Hero.fxEvent(e, A); onEvent(e); if (AU && e.t !== 'talk') try { AU.event(e); } catch (_) { } }
   sim.events.length = 0; Hero.actorStep(A, sim); Hero.fxStep();
   splinters.step(sim.p);
@@ -185,6 +188,7 @@ function update() {
   const L = o.light, bl = S.blade.l; const want = L ? L.pow * .79 : 0; bladeI += (want - bladeI) * (want > bladeI ? 0.7 : 0.35);
   if (L) bl.position.set(L.x, GROUNDY - L.y, 4); bl.intensity = bladeI;
   art.update(cam.x,tSec,on,W,H,HOR);
+  if(AU)AU.rail(S.rail,cam.x,paused);
   display();
   F.updateLights(); U.uTime.value = tSec; F.heroU.uRim.value = on('rim') ? 1 : 0; F.heroU.uSee.value = F.backU.uSee.value = SEE / 4;
   const sk = R.shake > 0.3 ? R.shake : 0, cx = Math.round(cam.x + (Math.random() - 0.5) * sk * 1.4); camera.position.set(cx, CAMY + Math.round((Math.random() - 0.5) * sk), CAMD); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); U.uCam.value.copy(camera.position);
@@ -354,7 +358,9 @@ function finish(){
 }
 function pause(on){
  if(sim.cleared)return;
- paused=on;releaseAll();rmbRecent=0;for(const k in latch)latch[k]=0;
+ paused=on;releaseAll();
+ if(AU)AU.rail(S.rail,cam.x,paused);
+ $('replayRail').hidden=sim.p.x<1392||sim.p.x>2816;rmbRecent=0;for(const k in latch)latch[k]=0;
  $('fxPanel').classList.toggle('show',paused);$('fxBtn').classList.toggle('show',paused);
  document.body.classList.toggle('paused',paused);AU.setPlay(!paused);
 }
@@ -362,6 +368,7 @@ function soundUI(){ $('music').textContent='音楽　'+(AU.vol.bgm?'ON':'OFF');}
 $('music').onclick=()=>{wake();AU.setVol('bgm',AU.vol.bgm?0:50);soundUI();};
 $('quality').onclick=()=>{quality=quality%3+1;alloc();qualityUI();info();};
 function qualityUI(){ $('quality').textContent='描画　'+['','軽量 1×','標準 2×','精細 3×'][quality];}
+$('replayRail').onclick=()=>{Express.reset(S.rail);pause(false);};
 $('resume').onclick=()=>pause(false);
 $('again').onclick=$('restart').onclick=()=>location.reload();
 function hide(v){hiddenUI=v;document.body.classList.toggle('clean',v);}
@@ -376,7 +383,7 @@ function paintHUD(){
  if(!hiddenUI||hud.panel)hud.draw();
 }
 soundUI();qualityUI();setHero(/[?&]hero=white/.test(location.search)?'white':undefined);
-window.__game = {hide, pause, art, get sim() { return sim; }, get hero() { return A; }, hud, ACT, project, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, get view() { return [W, H, FS]; },
+window.__game = {renderer,hide, pause, art, get sim() { return sim; }, get hero() { return A; }, hud, ACT, project, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, get view() { return [W, H, FS]; },
   ticks(n){for(let i=0;i<n;i++)tick();},
   advance(inputs){for(const i of inputs){ext=i;tick();}ext=null;},
   paint(){update();draw();paintHUD();},

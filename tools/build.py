@@ -15,6 +15,6 @@ def script(m):
 html=re.sub(r'<script src="([^"]+)"></script>',script,html)
 html=html.replace('<link rel="stylesheet" href="css/style.css">','<style>\n'+(root/'css/style.css').read_text(encoding='utf-8')+'\n</style>')
 assert '<script src=' not in html and 'assets/portrait/' not in html
-dest=Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Last-Train-v040.html')
+dest=Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Last-Train-v050.html')
 dest.write_text(html,encoding='utf-8')
 print(dest,dest.stat().st_size)

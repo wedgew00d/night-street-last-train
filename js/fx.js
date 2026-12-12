@@ -11,13 +11,14 @@ vec3 lightAt(vec3 p, int i, out vec3 L){
   float a = clamp(1.0 - dist / uLP[i].w, 0.0, 1.0); a *= a;
   if (uLC[i].w > -1.5) { float c = dot(-L, uLD[i]); a *= smoothstep(uLC[i].w, mix(uLC[i].w, 1.0, 0.55), c); }
   return uLC[i].rgb * a;
-}`;
+}`+G.Express.glsl;
 const DEPTHCUT = `uniform sampler2D tDepth; uniform vec2 uMistRes;
 bool hidden(){ return gl_FragCoord.z > texture2D(tDepth, gl_FragCoord.xy / uMistRes).x; }`;
 
 G.Fx = { build, NL, LIGHTS };
 function build(THREE, S, Hero) {
   const U = {
+    uRail:{value:new THREE.Vector4()},
     uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, 1)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, -2)) },
     uLD: { value: Array.from({ length: NL }, () => new THREE.Vector3(0, -1, 0)) }, uTime: { value: 0 }, uMistRes:{ value:new THREE.Vector2() }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(480, 216) },
     tNoise: { value: null }, uCam: { value: new THREE.Vector3() }
@@ -60,6 +61,7 @@ function build(THREE, S, Hero) {
           float len = 5.0 + aSeed * 8.0; vec3 p = vec3(uCam.x + mod(position.x - uCam.x + 500.0, 1000.0) - 500.0, y - aEnd * len, position.z);
           p.x += (y - aEnd * len) * (.092+.063*aSeed);
           vec3 lit = vec3(0.079, 0.113, 0.17); vec3 L; for (int i = 0; i < NL; i++) lit += lightAt(p, i, L) * .81;
+          lit+=trainLight(p)*.69;lit*=mix(.71,1.16,smoothstep(-120.,100.,p.z));
           vC = lit * (aEnd > 0.5 ? 0.25 : 1.0) * (.57+aSeed*.76);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` }));
@@ -73,6 +75,7 @@ function build(THREE, S, Hero) {
           vec3 p = position; if (aSeed < 2.0) p.x = uCam.x + mod(position.x + cyc * 37.0 - uCam.x + 500.0, 1000.0) - 500.0; else p.z += mod(cyc * 53.0, 60.0);
           p.y += ph * 2.5;
           vec3 lit = vec3(0.03, 0.04, 0.06); vec3 L; for (int i = 0; i < NL; i++) lit += lightAt(p, i, L) * 0.6;
+          lit+=trainLight(p)*.74;
           vC = lit * step(ph, 0.22); gl_PointSize = ph < 0.1 ? 2.4 : 1.4;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` }));
@@ -98,6 +101,9 @@ function build(THREE, S, Hero) {
           // Shoulder for overlapping street / blade / impact lights. Keep the original sprite palette in the core.
           c *= (i<2?.64:1.)/(1.+.31*max(c.r,max(c.g,c.b)));
           sum += c * (lam * .63 + rim * .69 * uRim); sheen += c * rim * uRim; tot += c; }
+        vec3 bounce=trainLight(vW);
+        float side=.44+.56*max(0.,dot(N.xy,vec2(-.67,.74)));
+        sum+=bounce*(.37+.42*side);sheen+=bounce*e*(1.1+side*1.93)*uRim;tot+=bounce;
         // その2：縁の光が足りない所だけ、その場の光の色で細い輪郭を足す（下限）
         float have = dot(sheen, vec3(0.3, 0.59, 0.11)), tl = max(dot(tot, vec3(0.3, 0.59, 0.11)), 0.001);
         sheen += tot / tl * max(uSee * 0.42 - have, 0.0) * e;

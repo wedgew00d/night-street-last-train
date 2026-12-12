@@ -148,6 +148,7 @@ const Api = {
   setVol(kind, v) { A.vol[kind] = Math.max(0, Math.min(100, +v || 0)); applyVol(); try { localStorage.setItem('night-street.last-train.vol', JSON.stringify(A.vol)); } catch (_) {} },
   setPlay(on) { A.play = on; if (A.g) A.g.drive.gain.setTargetAtTime(on ? 1 : 0, A.g.ctx.currentTime, on ? 0.12 : 0.35); },   // menus: only the pad and the high figure stay
   hidden(h) { if (!A.g) return; if (h) A.g.ctx.suspend(); else A.g.ctx.resume(); },
+  rail(s,x,paused) { if(A.g&&A.g.ctx.state==="running")G.Express.sound(A.g,s,x,paused); },
   event(e) {
     const g = A.g; if (!g || g.ctx.state !== 'running' || A.vol.se <= 0) return;
     const now = g.ctx.currentTime, gap = GAP[e.t] || 0.02; if (now - (A.last[e.t] || -1) < gap) return; A.last[e.t] = now;

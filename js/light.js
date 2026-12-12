@@ -96,6 +96,21 @@ function build(T,S,F,renderer){
    vec3 light=mix(vec3(.15,.4,.57),vec3(.99,.57,.25),step(.91,a));
    c*=vec3(.22,.29,.4)*(.32+.65*gr.r+.19*chips);
    c+=light*(step(.77,a)*.68+.08)*step(w.x,.29)*step(w.y,.19)*(.22+row);
+  // Stacked terraces catch a little neighbouring light below each floor.
+   float h=texture2D(tNoise,(cell+vec2(.5,1.5))/128.).g;
+   c+=mix(vec3(.026,.087,.133),vec3(.18,.086,.041),step(.93,h))*
+     smoothstep(.69,.87,h)*(1.-w.x)*(.19+.81*fract(uv.y));
+   c+=vec3(.029,.061,.105)*pow(1.-tex.x,6.)*(.27+gr.r);
+  }else if(tag>8.3){
+   // Train metal: fixed weathering in car space, street reflections in world space.
+   vec2 local=vec2(pos.x-uRail.x,pos.y);
+   vec4 g=texture2D(uWear,local/147.);
+   float catchLight=pow(max(0.,1.-abs(mod(pos.x-1540.+144.,288.)-144.)/118.),3.);
+   float spec=pow(max(0.,1.-abs(pos.y-68.)*.062),3.);
+   float gain=.18+.30*smoothstep(51.,120.,pos.y)+.24*max(n.y,0.);
+   c*=vec3(.74,.87,1.)*gain*(.48+.52*g.r+.39*g.g);
+   c+=vec3(.18,.54,.65)*catchLight*(.05+spec*.53+.11*gr.r)*smoothstep(54.,71.,pos.y);
+   c+=vec3(.158,.067,.019)*exp(-abs(78.-pos.y)*.27)*(.27+.7*g.g);
   }else if(tag>3.5&&tag<4.5){
    float r=length(tex-.5);
    float l=1.-smoothstep(.372,.48,r);
@@ -126,6 +141,13 @@ function build(T,S,F,renderer){
    vec3 sheen=vec3(0.);
    vec3 normalB=normalize(n+vec3(tilt.x,tilt.y,tilt.x)*(.95-abs(n)));
    if(near>0.)shade+=direct(pos,normalB,v,gloss,sheen)*near;
+   vec3 passing=trainLight(pos);
+   float incidence=.12+.38*max(0.,dot(normalB,vec3(-.55,.58,-.54)))+.21*abs(n.x)+.10*n.z;
+   shade+=passing*incidence;
+   sheen+=passing*(.17+.84*gloss)*(.11+.61*max(n.y,0.)+.29*abs(n.x)+.46*edge);
+   // Vertical streaks follow the drainage map. Diffuse brick and enamel separate at glancing angles.
+   float wall=.73*gloss*max(n.z,0.)*smoothstep(.36,.69,g.r)*(.5+.5*chips);
+   sheen+=max(shade-ambient(n),vec3(0.))*wall*.28;
    float base=.66+.34*smoothstep(0.,14.,pos.y);
    vec3 rust=mix(vec3(.73,.53,.41),vec3(1.),stain);
    c=(c*rust*shade*pat+sheen*near*(.33+.87*g.g))*base;
@@ -194,14 +216,24 @@ function build(T,S,F,renderer){
     if(uLC[i].w>0.)c+=gl*.041*exp(-dot(q.xz,q.xz)*.0014)*(.4+.7*gr.g);
     if(uLC[i].w>0.)rf+=gl*exp(-abs(q.x)*.12-abs(pos.z-39.)*.028)*(.093+.34*scuff);
   }
-  c+=rf*(.29+wet*.77)*(.65+.59*scuff)*uWet;
+  // A roughness mask keeps the road broken up beneath the moving sources.
+  float grain=clamp(.49*gr.r+.44*gr.g+.19*gr.b,.0,1.);
+  float puddle=wet*smoothstep(.19,.61,grain);
+  vec3 rr=trainLight(pos+vec3((gravel-.5)*5.+(f.r-.5)*19.,0.,(scuff-.5)*12.));
+  float rake=abs(mod(uv.y+f.b*.35,31.)-15.5);
+  float streak=pow(max(0.,scuff),3.)*.78+.18+.24*puddle;
+  c+=rr*(.082+.13*grain+uWet*streak*(.16+.66*wet))*(1.-.57*smoothstep(12.,100.,pos.z));
+  c+=rf*(.26+wet*.58+puddle*.33)*(.56+.72*scuff)*uWet;
+  c*=.94+.095*grain+.095*(1.-smoothstep(.1,1.2,rake))*wet;
   c+=ripple*(rf+.06)*uWet;
   vec2 tileUV=fract((uv+.4*gr.bg)/vec2(33.,16.));
   float seam=1.-step(.023,tileUV.x)*step(.048,tileUV.y);
   c*=1.-.47*seam*smoothstep(9.,24.,-uv.y);
   c*=1.-.57*smoothstep(32.,104.,pos.z);
+  c/=1.+max(.0,max(c.r,max(c.g,c.b))-.51)*.59;
   gl_FragColor=vec4(c,1.);
  }`}));
+ floor.renderOrder=-2;
  floor.position.set(S.level.W*8,0,38);floor.rotation.x=-Math.PI/2;S.floors.push(floor);S.scene.add(floor);
  // Cached depth only contains static blockers, reused for all passes until the camera leaves the inner interval.
  const size=1024,shadow=new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
@@ -239,6 +271,11 @@ function build(T,S,F,renderer){
     float a=max(.07,n*n*2.2)*dt*.00124;
     float sh=visibility(p);
     c+=a*uHaze*(.15+sh*1.12);
+    if(uRail.y>.5&&p.z> -134.&&p.z<86.){
+      vec3 spill=trainLight(p);
+      float dust=.24+.76*texture2D(tNoise,p.xy*.009+vec2(p.z*.003-uTime*.042,-uTime*.018)).r;
+      c+=spill*dt*.00122*dust*(.31+2.42*n*n);
+    }
   }
   // Integrate across the local slice around each fixture. A light at the screen edge
   // will not switch off just because another light enters the centre of the shot.
@@ -261,9 +298,27 @@ function build(T,S,F,renderer){
     float spread=length(a.xz-.11*a.y)/r;
     float local=(1.-smoothstep(.77,1.05,spread))*(1.-smoothstep(-3.,1.,a.y));
     float n=texture2D(tNoise,(a.xy+a.z*.39)*vec2(.008,.009)+vec2(uTime*.029,-uTime*.014)).r;
-    len+=local*(.31+1.41*n*n)*smoothstep(-7.,5.,dist-center-z);
+    float strands=texture2D(tNoise,vec2((a.x-.11*a.y)/max(8.,r)*.99+uTime*.018,bulb.x*.001)).r;
+    len+=local*(.27+1.39*n*n)*(.63+.77*strands)*smoothstep(-7.,5.,dist-center-z);
    }
    c+=uColor[i]*len*4.31/(12.+max(0.,h))*(1.-smoothstep(105.,173.,h));
+  }
+  // Project the two driving lamps through scene depth. A narrow corona is hidden
+  // by the wheelhouse, bridge bents and the runner as they cross the light.
+  if(uRail.y>.5){
+   for(int j=0;j<2;j++){
+    vec2 xy=vec2(j==0?uRail.x-7.:uRail.w+7.,78.);
+    vec2 d=pix-(xy-uCam.xy)*(250./380.);
+    float vis=smoothstep(365.,378.,dist);
+    vec3 rgb=j==0?vec3(1.,.802,.57):vec3(1.,.037,.012);
+    float r=length(d*vec2(.87,1.12));
+    float hot=.87*exp(-r*.15)+.259*exp(-r*.046)+.43*exp(-abs(d.y)*1.56-abs(d.x)*.027);
+    c+=rgb*hot*vis;
+    if(j==0&&d.x>0.){
+      float fan=abs(d.y+d.x*.295)/(.27*d.x+2.);
+      c+=rgb*vis*.31*(1.-smoothstep(.51,1.18,fan))*exp(-d.x*.012);
+    }
+   }
   }
   // Far train lamp. Sample only in front of the railway and beyond the lane.
   vec2 head=pix-(vec2(uTrain+70.,115.)-uCam.xy)*.534;
@@ -287,7 +342,8 @@ function build(T,S,F,renderer){
   vec3 lit=vec3(.17,.269,.35);
   if(dens>.007&&dist>251.){
     for(int i=0;i<NL;i++){vec3 l;lit+=lightAt(vec3(wp,-11.),i,l)*(i<2?.116:.19);}
-    c+=min(lit,vec3(.84))*dens*(.24+wav*.74)*uSmoke*smoothstep(1.,10.,wp.y)*(1.-smoothstep(103.,124.,wp.y));
+    lit+=trainLight(vec3(wp,-11.))*.5;
+    c+=min(lit,vec3(.89))*dens*(.21+wav*.61)*uSmoke*smoothstep(1.,10.,wp.y)*(1.-smoothstep(103.,124.,wp.y));
   }
   gl_FragColor=vec4(c,1.);
  }`}));
@@ -301,9 +357,10 @@ function build(T,S,F,renderer){
   ranks.length=0;
   for(const a of S.lamps)if(Math.abs(a.x-x)<w*.64+245)ranks.push(a);
   S.train.position.x=((t*370+760)%3400)-1000+Math.round((x-((t*370+760)%3400-1000)+365)/3400)*3400;
-  const tx=S.train.position.x-x;u.uTrain.value=S.train.position.x;
+  const local=G.Express.update(S,u,x,t,flags);
+  const tx=S.train.position.x-x;u.uTrain.value=local?-10000:S.train.position.x;
   // A broad wash of passing window light
-  const tl=S.lights[2].l;tl.position.set(x+Math.sin(t*6)*64,81,-58);tl.intensity=tx>0&&tx<870?.52+.27*Math.sin(t*12):0;
+  const tl=S.lights[2].l;tl.position.set(x+Math.sin(t*6)*64,81,-58);tl.intensity=!local&&tx>0&&tx<870?.52+.27*Math.sin(t*12):0;
   ranks.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x));
   let count=0;
   for(const a of ranks){

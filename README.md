@@ -1,30 +1,32 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.4.0　2026-12-12　ブラウザ用横スクロールアクション
+v0.5.0　2026-12-12　ブラウザ用横スクロールアクション
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
 
-![BAR 前のネオンと濡れた路面](comparison/frames/bpc55.webp)
+![高架下で最終列車と並走する主人公](comparison/frames/b616.webp)
 
-**遊ぶには** GitHub の Code → Download ZIP で取得し、展開したフォルダの `index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+**遊ぶには** GitHub の Code → Download ZIP で取得して展開し、ルートの `index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+
+## 高架での試し方
+
+最初のチェックポイントに向かうと、後方から4両編成の最終列車が接近します。前照灯が先に足場を照らし、車窓の明かりと柱の影が流れ、赤い尾灯が遠ざかります。演出中も移動や斬撃は自由です。音は最初の操作で有効になります。
+
+- 同じ場所でもう一度見るには、高架内で Esc か右上の一時停止を押して「列車をもう一度」を選びます。このボタンは高架内だけに表示されます。主人公、敵、タイム、記録はそのままでプレイに戻ります。
+- 光の影響を確かめるには、ポーズの「列車の投光・窓明かり」を切り替えてから再開します。発光する窓と車体は残るので、周囲の物体に届く光や霧の違いが分かります。
+- PC は精細 3×、タッチは標準 2×で始まります。重いときはポーズの「描画」で軽量 1×を選べます。設定は再読み込みで元に戻ります。
+- 下記の手順で作成する `Night-Street-Compare-v050.html` では6場面の静止画を左右にスライドできます。左右に同じバージョンが出る3場面は、列車の照明だけを切り替えた比較です。
 
 ## バージョンと資料
 
-| 版 | 位置づけ | 固定したソース |
-|---|---|---|
-| 元の NIGHT STREET v0.2.9 | キーマウ・タッチの基準と、光が当たる壁の表現 | [元プロジェクト df745b1](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) |
-| LAST TRAIN v0.3.0 | ダッシュとセイバーで走り抜けるコース | [3ab5b90](https://github.com/wedgew00d/night-street-last-train/tree/3ab5b9026792181d95aff6fdb1b707c3712f962d) |
-| LAST TRAIN v0.4.0 | コースを固定して描画を改訂 | [e121b22](https://github.com/wedgew00d/night-street-last-train/tree/e121b22241d0139190ad5eadb8938662af6a0112) |
+[v0.4.0](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.4.0) を基に描画と音を更新しました。元版と以前の各 release ブランチを維持しています。
 
-[制作ノート](NOTES.md) ・ [v0.3.0 時点の設計記録](history/v030.md) ・ [ゲーム本体の変更差分](https://github.com/wedgew00d/night-street-last-train/compare/3ab5b9026792181d95aff6fdb1b707c3712f962d...e121b22241d0139190ad5eadb8938662af6a0112)
-
-## v0.4.0 の変更点
-
-v0.3.0 のステージ、判定、敵配置、操作、アニメーションを維持した描画改訂版です。元の NIGHT STREET v0.2.9 と LAST TRAIN v0.3.0 は別に残しています。
-
-- 最初の BAR ではネオンの取付金具と雨染み、駅に向かう道では高架の向こうの観覧車、冷却プラントでは排気ファンの光の回転が見どころです。
-- Esc または右上の一時停止を開き、「描画」を押すたびに精細 3×、軽量 1×、標準 2×の順に切り替わります。PC の初期値は精細、タッチは標準です。動作が重いときは軽量を試してください。設定は再読み込みで初期値に戻ります。
-- 初回配布 ZIP には単体のゲームと比較ビューアが同梱されています。このリポジトリでは両方を下記のコマンドで生成できます。
+| 版 | 確認できる内容 |
+|---|---|
+| [元の NIGHT STREET v0.2.9](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) | 操作、キャラクター、判定の基準 |
+| [LAST TRAIN v0.3.0](history/v030.md) | 連続ダッシュとセイバーを軸に再構成したコース |
+| [LAST TRAIN v0.4.0](history/v040.md) | ネオン、雨、観覧車、冷却塔の描画改訂と画質設定 |
+| [LAST TRAIN v0.5.0](NOTES.md) | 最終列車、橋脚の影、動く光と反射、走行音、検証方法 |
 
 ## 起動と操作
 
@@ -58,27 +60,24 @@ v0.3.0 のステージ、判定、敵配置、操作、アニメーションを�
 
 ## ビルドとテスト
 
-リポジトリのルートで実行します。初回配布 ZIP の場合は source ディレクトリで実行します。比較用のソースとテストは今回リポジトリに追加したものです。単体化は Python 3 標準ライブラリだけで動きます。ゲームの起動に Node.js や Python は要りません。
+リポジトリのルートで実行します。初回配布 ZIP は source ディレクトリで実行します。単体版の作成は Python 3 の標準ライブラリだけで完結します。比較用の画像も同梱済みです。
 
 ```sh
 python3 tools/build.py
 python3 tools/build_compare.py
+node test/play.cjs
+node test/rail.cjs
+python3 test/browser.py Night-Street-Last-Train-v050.html
+python3 test/render.py Night-Street-Last-Train-v050.html
+python3 test/passage.py Night-Street-Last-Train-v050.html
+python3 test/compare.py Night-Street-Compare-v050.html
 ```
 
-前者は単体ゲーム、後者は撮影済み6場面のスライド比較を生成します。比較用テンプレートはビルド前の状態では動作しません。
+ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-| v0.3.0 | v0.4.0 |
-|---|---|
-| ![旧版の高架](comparison/frames/apc72.webp) | ![新版の高架](comparison/frames/bpc72.webp) |
-| ![旧版の冷却塔](comparison/frames/apc951.webp) | ![新版の冷却塔](comparison/frames/bpc951.webp) |
-
-### 自動テスト
+画像の再撮影だけは前版の単体 HTML も使います。必要に応じて [v0.4.0 のソース](https://github.com/wedgew00d/night-street-last-train/tree/de230edd323e658f253cd13649c71a3b7c322878) の tools/build.py で生成してください。次のコマンドは同梱の比較用画像を更新します。
 
 ```sh
-node test/play.cjs
-python3 test/browser.py Night-Street-Last-Train-v040.html
-python3 test/render.py Night-Street-Last-Train-v040.html
-python3 test/compare.py Night-Street-Compare-v040.html
+python3 tools/capture.py ../Night-Street-Last-Train-v040.html Night-Street-Last-Train-v050.html
+python3 tools/build_compare.py
 ```
-
-ブラウザ試験には Python の Playwright と Chromium を使います。実行ファイルを自動検出できなければ環境変数 BROWSER に絶対パスを指定します。元版の入力処理との直接比較は node test/play.cjs の末尾に元版ディレクトリを指定します。

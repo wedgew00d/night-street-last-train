@@ -44,11 +44,11 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(orientation:landscape) and (max-height:550px){main{margin:6px auto;width:98vw}header,.hint{display:none}nav{margin:0 0 6px;justify-content:center;gap:0}nav button{padding:6px 10px;font-size:11px}#viewport{max-width:calc((100dvh - 100px)*var(--ar,1.77778))}footer{justify-content:center;gap:15px;padding:7px 0 0}#scene h2{font-size:12px;margin-top:6px}#caption{display:none}.modes button,#full{padding:5px 11px;font-size:11px}#full{height:32px}}
 </style>
 <main>
-<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">RENDER STUDY　/　v0.4.0</div></header>
+<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">RENDER STUDY　/　v0.5.0</div></header>
 <nav id="tabs" aria-label="場面を選択"></nav>
-<div id="viewport" role="slider" tabindex="0" aria-label="新旧の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+<div id="viewport" role="slider" tabindex="0" aria-label="左右の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
  <img id="right" alt="今回版"><img id="left" alt="比較対象">
- <span id="old"></span><span id="fresh">v0.4.0</span>
+ <span id="old"></span><span id="fresh">v0.5.0</span>
  <span id="handle"><i><svg width="22" height="18" viewBox="0 0 22 18"><path stroke="currentColor" stroke-width="1.8" fill="none" d="m8 5-4 4 4 4m6-8 4 4-4 4"/></svg></i></span>
 </div>
 <footer>
@@ -58,7 +58,7 @@ footer{padding:14px 0 0;align-items:flex-start}
   <button id="full" aria-label="全画面" title="全画面・ダブルタップで戻る"><svg width="16" height="16" viewBox="0 0 16 16"><path stroke="currentColor" stroke-width="1.65" fill="none" d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg></button>
  </div>
 </footer>
-<p class="hint">画像を左右にスライドして比較。← → で境界を動かし、スペースで新旧を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
+<p class="hint">画像を左右にスライドして比較。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
 </main>
 <script>
 const byId=id=>document.getElementById(id);
@@ -79,12 +79,13 @@ function seek(where){
 }
 function show(i){
  const [short,label,cap,a,b]=scenes[i];
- const ratio=a==='amob55'?1437/648:16/9;
- const original=a==='orig';
+ const ratio=a==='amob570'?1437/648:16/9;
+ const light=a.startsWith('off');
  v.style.setProperty('--ar',ratio);v.style.aspectRatio=ratio+'';
  byId('left').src=sources[a];byId('right').src=sources[b];
- byId('old').textContent=original?'v0.2.9':'v0.3.0';
- prev.textContent=original?'元版':'前回版';
+ byId('old').textContent=light?'列車の光 OFF':'v0.4.0';
+ byId('fresh').textContent=light?'列車の光 ON':'v0.5.0';
+ prev.textContent=light?'光 OFF':'前回版';next.textContent=light?'光 ON':'今回版';
  byId('heading').textContent=label;byId('caption').textContent=cap;
  for(const [j,t] of Array.from(byId('tabs').children).entries())t.setAttribute('aria-pressed',j===i);
  seek(percentage);

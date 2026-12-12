@@ -570,6 +570,7 @@ function build(T,level){
   bake(false,false);
  }
 
+ G.Express.build(S,box,bar,bake,cable);
  const tex=new T.CanvasTexture(atlas);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;S.atlas=tex;
  S.box=box;S.bake=bake;S.bar=bar;
  return S;
