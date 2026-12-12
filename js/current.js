@@ -149,7 +149,7 @@ function build(T,S,Y){
  geo.setIndex(new T.BufferAttribute(idx,1).setUsage(T.DynamicDrawUsage));
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,
   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
-  uniforms:{tEcho:echo.planes,uEchoStep:echo.texel,uFoot:{value:new T.Vector2()}},
+  uniforms:{tEcho:echo.planes,uEchoStep:echo.texel,uBanks:echo.banks,uFoot:{value:new T.Vector2()}},
   vertexShader:`
    attribute vec4 aTint,aProfile;
    varying vec4 tone,pr;varying vec2 world;

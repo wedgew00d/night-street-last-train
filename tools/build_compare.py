@@ -1,4 +1,4 @@
-"""Pack the two-version stills viewer for offline use with Python 3."""
+"""Pack the three-preset stills viewer for offline use with Python 3."""
 import base64
 import json
 from pathlib import Path
@@ -17,6 +17,6 @@ for _, _, _, left, right, classic in scenes:
 template = (source / 'viewer.template.html').read_text(encoding='utf-8')
 page = template.replace('=DATA;', '=' + json.dumps(scenes, ensure_ascii=False) + ';')
 page = page.replace('=IMAGES;', '=' + json.dumps(images) + ';')
-target = Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v072.html')
+target = Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v073.html')
 target.write_bytes(page.encode('utf-8'))
 print(target, target.stat().st_size)

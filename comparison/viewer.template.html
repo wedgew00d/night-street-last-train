@@ -2,7 +2,7 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NIGHT STREET ／ LAST TRAIN　描画比較</title>
+<title>NIGHT STREET ／ LAST TRAIN　ダッシュ残像の比較</title>
 <link rel=icon href="data:,">
 <style>
 :root{color-scheme:dark;--hi:#89f9e8;--ink:#edf4f9;--sub:#97a6bb;--rule:#29323f}
@@ -59,11 +59,11 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(max-width:360px){#full{display:none}.modes button,#zoom{padding:6px 5px;font-size:11px}}
 </style>
 <main>
-<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">AFTERIMAGE　/　v0.7.2</div></header>
+<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">AFTERIMAGE　/　v0.7.3</div></header>
 <nav id="tabs" aria-label="場面を選択"></nav>
 <div id="viewport" role="slider" tabindex="0" aria-label="左右の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
  <img id="right" alt="今回版"><div id="before"><img id="left" alt="比較対象"></div>
- <button id="old" title="前回の精細版と旧ドット版を切り替え"></button><span id="fresh">v0.7.2</span>
+ <button id="old" title="前回と短めを切り替え"></button><span id="fresh">v0.7.3</span>
  <span id="handle"><i><svg width="22" height="18" viewBox="0 0 22 18"><path stroke="currentColor" stroke-width="1.8" fill="none" d="m8 5-4 4 4 4m6-8 4 4-4 4"/></svg></i></span>
 </div>
 <footer>
@@ -107,8 +107,8 @@ function seek(where,two=false){
 let classic=false,selected=0;
 const refBtn=byId('old');
 function reference(){
- const row=scenes[selected],portrait=selected<2;
- const options=portrait?['精細 0.7.1','旧ドット']:['光跡','旧ドット演出'];
+ const row=scenes[selected];
+ const options=['前回 4体','短め 4体'];
  const label=options[+classic];
  byId('left').src=sources[row[classic?5:3]];
  byId('left').alt=label+' '+row[1];
@@ -125,18 +125,18 @@ function show(i){
  const ratio=a==='amob616'?1437/648:16/9;
 
  // Centre the zoom on the same part of the character on each side.
- const [x,y]=[[.382,.67],[.462,.67],[.416,.68],[.417,.625],[.451,.67],[.49,.558]][i];
+ const [x,y]=[[.408,.682],[.418,.68],[.417,.625],[.418,.68],[.451,.67],[.49,.558]][i];
  v.style.setProperty('--x',(50-300*x)+'%');
  v.style.setProperty('--y',(50-300*y)+'%');
- const scale=[3,3,1.73,1.73,1.27,1.54][i];
- const px=[x,x,.403,.408,.463,.48][i],py=[y,y,.677,.619,.66,.539][i];
+ const scale=[3,1.82,1.78,1.82,1.27,1.54][i];
+ const px=[x,.408,.408,.408,.463,.48][i],py=[y,.677,.619,.677,.66,.539][i];
  v.style.setProperty('--pairScale',scale);
  v.style.setProperty('--px',(50-100*scale*px)+'%');
  v.style.setProperty('--py',(50-100*scale*py)+'%');
  v.style.setProperty('--ar',ratio);v.style.aspectRatio=ratio+'';
  reference();byId('right').src=sources[b];
  byId('right').alt='調整版 '+label;
- byId('fresh').textContent=i<2?'精細 0.7.2':'残像';
+ byId('fresh').textContent='密着 8体';
  next.textContent='右のみ';
  byId('heading').textContent=label;byId('caption').textContent=cap;
  for(const [j,t] of Array.from(byId('tabs').children).entries())t.setAttribute('aria-pressed',j===i);

@@ -2,7 +2,7 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.7.2';
+const VERSION = 'v0.7.3';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
@@ -15,18 +15,19 @@ const FX = { echo:true,extra:true,stroke:true,rush:true,impact:true,lens:true,ra
 const FXKEYS = [['on', '演出ぜんぶ'], ['stroke','セイバーの軌跡・溜め'], ['rush','ダッシュ演出・水しぶき'], ['impact','命中・撃破の火花'], ['lens','衝撃波の屈折'], ['rail','列車の投光・窓明かり'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['dofFront', '　└ 手前もぼかす'], ['grade', '色調整・ビネット・粒'], ['hud', 'HUD のにじみ']];
 const actionKeys=['stroke','rush','impact','lens','extra','echo'];
-let actionOn=true;
+let actionOn=true,spacing=DashEcho.profiles[0].id;
 // Keep the v0.6 choices when playing with the complete v0.5 effects.
 const actionStore='night-street-last-train.action.1';
 try {
   const prefs=JSON.parse(localStorage.getItem(actionStore));
   if(prefs && typeof prefs.modern==='boolean'){
     actionOn=prefs.modern;
+    if(DashEcho.profiles.some(q=>q.id===prefs.spacing))spacing=prefs.spacing;
     for(const k of actionKeys)if(typeof prefs[k]==='boolean')FX[k]=prefs[k];
   }
 } catch(_) { /* Storage may be unavailable for local files. */ }
 function saveAction(){
-  const prefs={modern:actionOn};
+  const prefs={modern:actionOn,spacing};
   for(const k of actionKeys)prefs[k]=FX[k];
   try{localStorage.setItem(actionStore,JSON.stringify(prefs));}catch(_){}
 }
@@ -45,6 +46,12 @@ function toggleCostume(){
   suits[key]=detailed=!detailed;
   try{localStorage.setItem(costumeStore+'.'+key,detailed?'detail':'classic');}catch(_){}
   fxUI();
+}
+function toggleSpacing(){
+  if(!on('rush')||!FX.echo)return;
+  const list=DashEcho.profiles,index=list.findIndex(q=>q.id===spacing);
+  spacing=list[(index+1)%list.length].id;
+  current.echo.select(spacing); saveAction(); fxUI();
 }
 function toggleEcho(){
   if(!FX.on||!actionOn||!FX.rush)return;
@@ -69,6 +76,7 @@ const HALF = renderer.capabilities.isWebGL2 && !!gl.getExtension('EXT_color_buff
 const S=Stage.build(THREE,sim.L),scene=S.scene;
 const ACT=Actors.build(THREE,S,sim);
 const splinters=Fragments(THREE,S,GROUNDY),current=Current.build(THREE,S,GROUNDY);
+current.echo.select(spacing);
 for(let i=0;i<16;i++)S.lights.push({l:new THREE.PointLight(i===0?0x5cdcff:i===2?0xffad67:0x9fe8ff,0,i===2?192:108)});
 const hitL=S.lights[1].l; S.blade=S.lights[0];
 for(let i=0;i<9;i++)S.halos.push({x:0,y:0,D:0,r:45,c:[0,0,0],k:0});
@@ -390,7 +398,12 @@ function fxUI() { const box = $('fxList'); box.innerHTML = '';
   echo.className='pbtn master'+(!echo.disabled&&FX.echo?' on':'');
   echo.textContent='ダッシュ　'+(!actionOn||!FX.rush?'旧ドット':FX.echo?'残像':'光跡')+'　[ G ]';
   echo.onclick=toggleEcho;
-  all.after(echo,accent);
+  const interval=document.createElement('button');
+  interval.id='switchSpacing'; interval.disabled=echo.disabled||!FX.echo;
+  interval.className='pbtn master'+(interval.disabled?'':' on');
+  interval.textContent='残像　'+current.echo.profile.label+'　[ T ]';
+  interval.onclick=toggleSpacing;
+  all.after(echo,interval,accent);
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { SEE = +sl.value; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろの霧・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
@@ -457,6 +470,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM')setTimeout(soundUI,0);
  if(e.code==='KeyU')hide(!hiddenUI);
  if(e.code==='KeyB'&&!e.repeat&&!hud.panel)toggleCostume();
+ if(e.code==='KeyT'&&!e.repeat&&!hud.panel)toggleSpacing();
  if(e.code==='KeyG'&&!e.repeat&&!hud.panel)toggleEcho();
  if(e.code==='KeyN'&&!e.repeat&&!hud.panel)toggleAccent();
  if(e.code==='KeyV'&&!e.repeat&&FX.on&&!hud.panel)toggleAction();

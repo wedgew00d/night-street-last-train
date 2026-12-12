@@ -72,7 +72,13 @@ with sync_playwright() as pw:
     send('Start',right,jump);b.evaluate('t(7)');assert b.evaluate('!p.ground&&p.airFast')
     send('End');b.evaluate('t(72)');assert b.evaluate('p.ground&&p.vx===0')
     send('Start',attack);b.evaluate('t(4)');assert b.evaluate('!!p.atk')
-    send('Cancel');b.evaluate('t(42)');assert b.evaluate('!p.atk&&!p.charge&&p.vx===0')
+    # Input.dispatchTouchEvent can return before the browser dispatches
+    # pointercancel. Don't run 42 manual ticks until the event has arrived.
+    b.evaluate("addEventListener('pointercancel',()=>window.cancelled=true,{once:true})")
+    send('Cancel')
+    b.wait_for_function("window.cancelled===true",timeout=5000)
+    b.evaluate('t(42)')
+    assert b.evaluate('!p.atk&&!p.charge&&p.vx===0'), b.evaluate('[p.atk,p.charge,p.vx]')
     b.touchscreen.tap(838,33)
     assert b.is_visible('#fxPanel')
     b.tap('#resume')

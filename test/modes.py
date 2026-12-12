@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[1]
 doc=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/'index.html'
 previous=pathlib.Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
+four=pathlib.Path(sys.argv[4]).resolve() if len(sys.argv)>4 else None
 prior=pathlib.Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None
 trace=json.loads(subprocess.check_output(['node','test/play.cjs','--trace'],cwd=root,text=True).splitlines()[-1])
 errors=[]
@@ -132,5 +133,41 @@ with sync_playwright() as pw:
             p.close()
         assert results[0]==results[1],results
         print('PASS hooded actor v0.7.1, pixel match on 20/86/616 with light trails',flush=True)
+    if four:
+        # Compare v0.7.2 with "wide" in v0.7.3, then change spacing with
+        # the simulation frozen. Keep the actor, camera and scene RNG fixed.
+        results=[]
+        for file in [four,doc]:
+            p=start(file)
+            if file==doc:
+                p.keyboard.press('t');p.keyboard.press('t')
+            p.evaluate("""()=>{
+              let n=480;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+              window.dash=Array.from({length:38},(_,i)=>({right:true,dash:true,autoDash:true,jump:i>=28}));
+            }""")
+            shots=[]
+            for a,b in [(0,6),(6,24),(24,36)]:
+                p.evaluate('([a,b])=>g.advance(dash.slice(a,b))',[a,b])
+                shots.append(frame(p))
+            results.append(shots)
+            p.close()
+        assert results[0]==results[1],results
+        print('PASS v0.7.2 vs wide on 6/24/36',flush=True)
+        # Isolate repeated paints here. Each paint consumes the film-grain RNG
+        # and advances light smoothing even when the simulation stays frozen.
+        p=start(doc)
+        p.evaluate('g.advance(Array(24).fill({right:true,dash:true,autoDash:true}))')
+        frame(p)
+        variants=[]
+        for key,count,near in [('dense',8,1),('short',4,1),('wide',4,4),('dense',8,1)]:
+            if variants:p.keyboard.press('t')
+            p.evaluate('Math.random=()=>.5')
+            variants.append(frame(p))
+            assert p.evaluate('[g.current.echo.profile.id,g.current.echo.samples.length,g.current.echo.samples.at(-1).age]')==[key,count,near]
+        assert all(v[:2]==variants[0][:2] and v[2][0]==variants[0][2][0] for v in variants)
+        assert variants[0][2]==variants[-1][2] and variants[1][2]==variants[2][2]
+        assert len({s[3] for s in variants[:3]})==3
+        print('PASS 8/4/4/8 spacing at tick 24, draws/triangles',[s[2] for s in variants],flush=True)
+        p.close()
     browser.close()
 assert not errors,errors
