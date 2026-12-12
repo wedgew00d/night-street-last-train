@@ -338,6 +338,7 @@ function build(T,level){
   box(x+22,148,65,25,2,7,cyan,2);lamp(x+22,144,62,moon,1.5,238,1);
   text(x,62,78,11,13,'07',pale,.65);bake();
  }
+ S.shutters=[];
  function fan(x){
    const y=84,d=84;
    box(x,y,d+7,139,143,9,ink,1);box(x,y,d+1,119,119,4,0xff5326,4);
@@ -347,7 +348,7 @@ function build(T,level){
     box(x+53*Math.cos(a),y+53*Math.sin(a),d-8,1.6,9,1,amber,2,a);
    }
    for(let dx=-50;dx<=50;dx+=10)box(x+dx,y,d-16,1,110,2,ink);
-   lamp(x,y,d-22,0xff531a,2.5,197,2);bake();
+   const light=lamp(x,y,d-22,0xff531a,2.5,197,2),core=bake();
    for(let k=0;k<9;k++){
     let a=k*Math.PI*2/9;
     box(29*Math.cos(a),29*Math.sin(a),0,44,13,4,tar,1,a+.29);
@@ -361,6 +362,8 @@ function build(T,level){
    }
    box(0,0,-4,19,19,6,metal,1);box(0,0,-8,17,17,4,ink);box(0,0,-11,4,4,3,red,2);
    const m=bake(true,false);m.position.set(x,y,-d+9);S.fans.push(m);
+   const f=level.sky.fans.find(q=>q.x===x);
+   if(f)G.Freight.shutter(S,box,bake,x,y,f,core,light,m);
  }
  for(let x=2912;x<4480;x+=352){
   fan(x+100);
@@ -551,7 +554,7 @@ function build(T,level){
  wheel(290,119,391,116);
  // The edge of the neighbouring block passes above the camera at a different rate.
  for(const x of [-15,792,1361,1953,2897,3764,4413,5262,5973,6610]){
-  const d=-77, y=145;
+  const d=-77, y=x>3200&&x<4500?189:145;
   box(x,y,d,152,34,20,ink,1);box(x,128,d-12,156,4,7,tar,1);
   bar(x-62,138,x-23,118,d,4,tar);bar(x-23,118,x+5,138,d,3,ink);
   cable(x-59,x+76,135,138,d,19,1.37);
@@ -571,6 +574,7 @@ function build(T,level){
  }
 
  G.Express.build(S,box,bar,bake,cable);
+ G.Freight.build(S,box,bar,bake,text,lamp);
  const tex=new T.CanvasTexture(atlas);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;S.atlas=tex;
  S.box=box;S.bake=bake;S.bar=bar;
  return S;

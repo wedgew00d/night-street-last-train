@@ -25,7 +25,8 @@ function play(s,inp,n=1){
  return ev;
 }
 let s=TrainRun.create();
-assert.equal(s.enemies.length,45);
+assert.equal(s.enemies.filter(e=>!e.sky).length,45);
+assert.equal(s.sky.crew.length,6);
 for(const [x,w,h] of s.L.decks){
  assert.equal(Z.tile(s.L,x+3,352-h),1);
  assert.equal(Z.tile(s.L,x+3,351-h),0);

@@ -27,6 +27,20 @@ G.Steam=function(T,S){
      const k=i+j+w*2;b[k]=val*(1-.153*Math.abs(j));vy[k]=.65*val+.44;vx[k]=Math.sin(q+step*.119)*.21;
     }
   }
+  // Counter-rotating pressure jets outside the play lane.
+  for(const f of S.level.sky.fans){
+    const age=f.elapsed-17;
+    if(age<0||age>46)continue;
+    const amount=(1-age/46)**1.6;
+    for(const side of [-1,1]){
+      const i=Math.round((f.x+side*47)/4)-edge;
+      if(i<4||i>=w-4)continue;
+      for(let j=-2;j<=2;j++){
+        const k=i+j+w*18,str=amount*(1-.29*Math.abs(j));
+        b[k]=Math.max(b[k],str*.9);vy[k]+=str*1.88;vx[k]+=(side*.66+.2*Math.sin(age*.6))*str;
+      }
+    }
+  }
   if(!pre&&(p.dashT||p.airDashT||p.atk)){
     const cx=p.x*.25-left,cy=(Y-p.y+11)*.25;
     for(let j=1;j<h-1;j++)for(let i=Math.max(1,(cx|0)-9);i<=Math.min(w-2,(cx|0)+9);i++){

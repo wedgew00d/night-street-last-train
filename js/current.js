@@ -74,7 +74,7 @@ function clock(Y,floor){
      if(d.k==='charge'){d.x+=p.x-d.lastX;d.y+=d.lastY-p.y;d.lastX=p.x;d.lastY=p.y;}
      d.x+=d.vx;d.y+=d.vy;d.z+=d.vz;
      d.vx*=.947;d.vy=d.vy*.962-gravity;d.vz*=.925;
-     const g=floor(d.x)+.32;
+     const g=floor(d.x,py)+.32;
      if(d.y<g&&d.vy<0&&py>=g-.25){
        if(d.bounced||d.k==='water')d.life=0;
        else{d.bounced=true;d.y=g;d.vy*=-.4;d.vx*=.75;d.life=Math.min(d.life,10);}

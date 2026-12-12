@@ -2,11 +2,12 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.7.3';
+const VERSION = 'v0.8.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
-const sim = TrainRun.create();
+const practice=new URLSearchParams(location.search).get('practice')==='plant';
+const sim = TrainRun.create(practice);
 const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
@@ -185,7 +186,7 @@ foot.rotation.x = -Math.PI / 2; foot.scale.set(8, 2.6, 1); foot.position.y = 0.3
 // ---- HUD（通信、引き出し線、調べる案内、記録のパネル） ----
 const sfx = name => { if (AU) try { AU.event({ t: name }); } catch (_) { } };
 function project(x, y, D) { const r = canvas.getBoundingClientRect(), fr = frame.getBoundingClientRect(), z = CAMD / (CAMD + D);
-  return [r.left - fr.left + ((x - Math.round(cam.x)) * z + W / 2) * r.width / W, r.top - fr.top + (H - (HOR + (y - CAMY) * z)) * r.height / H]; }
+  return [r.left - fr.left + ((x - Math.round(cam.x)) * z + W / 2) * r.width / W, r.top - fr.top + (H - (HOR + (y - CAMY - Math.round(cam.lift)) * z)) * r.height / H]; }
 const hud = Hud.build({ canvas: $('hud'), frame, project, sfx, compact: () => isTouch && frame.clientWidth > frame.clientHeight && frame.clientHeight < 520, unit: () => W ? canvas.getBoundingClientRect().width / W : 3,
   cast: { op: { name: '運行管制', tag: 'OPERATOR', img: 'op', faceBox: [0.528, 0.175, 0.706], fullH: 1100 } } });
 // 調べる物の、舞台での位置と案内の文（ルール側は x しか持たないので、x で引く）
@@ -193,8 +194,8 @@ const THINGS = { 374: { y: 35, D: 45, text: '読む' }, 248: { y: 24, D: 30, tex
 for(const x of [3416,4776,6080])THINGS[x]=THINGS[248];
 const say=(id,text,face=null)=>{if(!hiddenUI)hud.say(id,'op',face,[text]);};
 function story(){
- if(sim.p.x>768)say('jump','黄色い矢印で跳んで！');
- if(sim.p.x>2890)say('factory','冷却塔に入った。排気の向こうに巡回機がいる。','serious');
+ if(!practice&&sim.p.x>768)say('jump','黄色い矢印で跳んで！');
+ if(sim.p.x>2890&&sim.p.x<3150)say('factory','青緑の矢印でダッシュジャンプ。上層の搬送台に乗れるよ。','serious');
  if(sim.p.x>5860)say('last','終着ゲートの番人よ。警告が出たら跳んで。','worry');
  if(sim.guard.dead)say('clear','ゲート解放。右のホームへ急いで！','smile');
 }
@@ -206,12 +207,12 @@ function onEvent(e) {
   else if(e.t==='heal'||e.t==='check'){hitL.color.set(0x87ffdb);hitL.position.set(e.x,24,8);hitI=1.6;}
   else if(e.t==='switch'){unlocked=true;say('open','あの店、まだ灯りがつくんだね。','smile');}
   else if(e.t==='clear'){finish();}
-  else if(e.t==='respawn'){cam.x=e.x;A.lastX=e.x;if(e.x<2800)Express.reset(S.rail);}
+  else if(e.t==='respawn'){cam.x=e.x;cam.lift=0;A.lastX=e.x;if(e.x<2800)Express.reset(S.rail);}
 }
 let hitI = 0, nearWas = false;
 
 // ---- 進行 ----
-const cam = { x: sim.p.x };
+const cam = { x: sim.p.x, lift:0 };
 let ext = null, tSec = 0, bladeI = 0;
 function tick() {
   if(paused||sim.cleared)return; tSec += 1 / 60; hud.tick(1 / 60);
@@ -225,6 +226,11 @@ function tick() {
   splinters.step(sim.p);current.step(sim.p,A);
   const p = sim.p, tx = p.x + p.face * W * 0.07; cam.x += (tx - cam.x) * 0.12;
   cam.x=clamp(cam.x,W/2+6,WORLD-W/2-6);
+  // Leave room above the saber at the top of a jump. Settle into one
+  // height per lane rather than following the arc of every jump.
+  const upper=p.x>3190&&p.x<4550&&GROUNDY-p.y>54;
+  cam.lift+=(Number(upper)*17-cam.lift)*.103;
+  if(hud.line?.text?.includes('上層の搬送台')&&p.x>=3190)hud.line=null;
   if(on('smoke')&&on('atmo')&&R.t%2===0)steam.tick(cam.x,p,GROUNDY);
 }
 function update() {
@@ -250,7 +256,7 @@ function update() {
   if(AU)AU.rail(S.rail,cam.x,paused);
   display();
   F.updateLights(); U.uTime.value = tSec; F.heroU.uRim.value = on('rim') ? 1 : 0; F.heroU.uSee.value = F.backU.uSee.value = SEE / 4;
-  const sk = R.shake > 0.3 ? R.shake : 0, cx = Math.round(cam.x + (Math.random() - 0.5) * sk * 1.4); camera.position.set(cx, CAMY + Math.round((Math.random() - 0.5) * sk), CAMD); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); U.uCam.value.copy(camera.position);
+  const sk = R.shake > 0.3 ? R.shake : 0, cx = Math.round(cam.x + (Math.random() - 0.5) * sk * 1.4); camera.position.set(cx, CAMY + Math.round(cam.lift) + Math.round((Math.random() - 0.5) * sk), CAMD); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); U.uCam.value.copy(camera.position);
 }
 
 function draw() {
@@ -432,6 +438,11 @@ const fmt=f=>String(Math.floor(f/3600)).padStart(2,'0')+':'+String(Math.floor(f/
 function display(){
  $('fill').style.transform='scaleX('+clamp((sim.p.x-152)/(sim.target-152),0,1)+')';
  $('time').textContent=fmt(sim.clock);$('district').textContent='0'+(sim.sector+1)+'   /   '+sim.zones[sim.sector];
+ const line=sim.sky;
+ if(line.on>=0)$('district').textContent=line.on===1?'03   /   搬送台':'03   /   上層通路';
+ if(practice)$('district').textContent+='  •  練習';
+ $('split').hidden=!line.flashes;
+ if(line.flashes)$('split').textContent=(line.clear?'上層突破':line.split?'冷却プラント':'')+'    '+fmt(line.split);
  $('chain').textContent=sim.chain>1?'× '+String(sim.chain).padStart(2,'0')+'  CHAIN':'';
  $('chain').style.opacity=Math.min(1,sim.life/25);
  $('warning').hidden=!(sim.guard.cool<=30&&sim.guard.cool>=0&&!sim.guard.dead&&Math.abs(sim.p.x-sim.guard.x)<245);
@@ -445,7 +456,7 @@ function finish(){
  $('results').replaceChildren(...[fmt(sim.clock),sim.count+' 撃破',sim.peak+' CHAIN',sim.deaths+' ミス'].map(text=>{
    const item=document.createElement('span');item.textContent=text;return item;
  }));
- $('best').textContent=(sim.record?'NEW BEST   ':'BEST   ')+fmt(sim.best);
+ $('best').textContent=practice?'練習終了   /   '+(sim.sky.clear?'上層突破':'冷却プラント')+'   '+fmt(sim.sky.split):(sim.record?'NEW BEST   ':'BEST   ')+fmt(sim.best);
  document.body.classList.add('ended');releaseAll();
 }
 function pause(on){
@@ -462,7 +473,16 @@ $('quality').onclick=()=>{quality=quality%3+1;alloc();qualityUI();info();};
 function qualityUI(){ $('quality').textContent='描画　'+['','軽量 1×','標準 2×','精細 3×'][quality];}
 $('replayRail').onclick=()=>{Express.reset(S.rail);pause(false);};
 $('resume').onclick=()=>pause(false);
-$('again').onclick=$('restart').onclick=()=>location.reload();
+function restart(training){
+ const url=new URL(location.href);
+ if(training)url.searchParams.set('practice','plant');
+ else url.searchParams.delete('practice');
+ if(url.href===location.href)location.reload();else location.assign(url.href);
+}
+$('plant').textContent=practice?'プラント練習をやり直す':'冷却プラントから練習';
+$('plant').onclick=()=>restart(true);
+$('restart').onclick=()=>restart(false);
+$('again').onclick=()=>location.reload();
 function hide(v){hiddenUI=v;document.body.classList.toggle('clean',v);}
 addEventListener('keydown',e=>{
  if(sim.cleared&&e.code==='Enter'){location.reload();return;}

@@ -35,7 +35,7 @@ function Fragments(T,S,Y){
    for(let i=particles.length-1;i>=0;i--){
      const e=particles[i];
      e.x+=e.vx;e.y+=e.vy;e.z+=e.vz;e.vy-=e.grav;e.vx*=.955;
-     const ground=S.level.floor(e.x)+.35;
+     const ground=S.level.floor(e.x,e.y)+.35;
      if(e.y<ground&&e.vy<0&&e.y>ground-6){e.y=ground;e.vy*=-.39;e.life-=2;}
      if(--e.life<=0||e.y<0)particles.splice(i,1);
    }

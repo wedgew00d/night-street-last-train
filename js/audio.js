@@ -1,4 +1,4 @@
-// 出どころ：wedgew00d/zanko v0.6.0 の js/audio.js。変えたのは2点：BGM の初期音量を 0 に、保存キーを 'night-street.last-train.vol' に。
+// 出どころ：wedgew00d/zanko v0.6.0 の js/audio.js。音量の初期値と保存キーを変更し、冷却プラントの効果音を追加。
 // 残光 ZANKO — sound. Everything is synthesized with Web Audio: no audio files.
 // Every function that makes sound takes the graph (and so the audio context) as an argument, so the very same code
 // can be rendered in an OfflineAudioContext and measured (test/audio.js). Nobody can listen during development:
@@ -50,6 +50,17 @@ function nz(g, dest, ftype, f0, f1, t, dur, vol, q, atk, wet) {
 function sfx(g, e, t) {
   const d = g.se, w = g.seWet, O = (type, f0, f1, dur, vol, dly, atk, wet) => osc(g, d, type, f0, f1, t + (dly || 0), dur, vol, atk, wet ? w : null), N = (ft, f0, f1, dur, vol, q, dly, atk, wet) => nz(g, d, ft, f0, f1, t + (dly || 0), dur, vol, q, atk, wet ? w : null);
   switch (e.t) {
+    case 'purge':
+      N('bandpass',3800,620,.58,.125,.85,0,.023,true);
+      O('sine',142,68,.31,.105);break;
+    case 'haul':
+      O('triangle',150,630,.61,.099,0,.05,true);
+      O('sine',65,178,.5,.145);N('bandpass',470,2200,.61,.115,.65,0,.065);break;
+    case 'dock':
+      O('sine',135,69,.15,.13);N('highpass',3100,500,.14,.12,.7);break;
+    case 'chime':
+      for(const [j,hz] of [880,1320,1760].entries())O('sine',hz,hz,.24,.093,j*.061,.006,true);
+      break;
     case 'slash': {
       // an energy blade: a bright swish that falls in pitch, a short buzzing body, and a thin ring on top
       const id = e.id, big = id === 's3' || id === 'air' || id === 'dash', up = id === 's2' || id === 'wall' ? 1.18 : 1;

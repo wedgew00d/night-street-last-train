@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const hash = require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 for (const [file, expected] of [
   ['level', 'e7ed45d6746c6a5e076efbb28854a6e8a0567846313f477f4a13d3ba3f391db5'],
-  ['run', 'f581abd0cbf4493ea9f64e193ab57ffa0995d71c57ee52ba9b350b2e0428024f']]) {
+  // v0.8 adds Skyway hooks. The street replay below still asserts v0.7.3 timings.
+  ['run', '679c71f3d8f76e79917932f36404fba85c7f1fab52f3cb385441ea6326b8c057']]) {
   const bytes=fs.readFileSync(path.join(__dirname,'..','js',file+'.js'));
   assert.equal(hash.createHash('sha256').update(bytes).digest('hex'),expected);
 }

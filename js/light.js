@@ -354,6 +354,8 @@ function build(T,S,F,renderer){
   u.uShade.value=flags('shadow')?1:0;u.uSmoke.value=flags('smoke')?1:0;u.uWet.value=flags('refl')?1:0;u.uFog.value=flags('atmo')?1:0;
   u.uHaze.value.set(.119,.252,.321);const f=Math.min(1,Math.max(0,Math.min(x-2820,4610-x)/275));
   u.uHaze.value.lerp(new T.Vector3(.454,.169,.09),f);
+  for(const m of S.fans)m.rotation.z=t*.85;
+  G.Freight.update(S,t);
   ranks.length=0;
   for(const a of S.lamps)if(Math.abs(a.x-x)<w*.64+245)ranks.push(a);
   S.train.position.x=((t*370+760)%3400)-1000+Math.round((x-((t*370+760)%3400-1000)+365)/3400)*3400;
@@ -386,7 +388,7 @@ function build(T,S,F,renderer){
     if(!a)continue;
     m.position.set(a.x,a.y,-a.d+7);m.material.uniforms.uC.value.set(a.c.r,a.c.g,a.c.b);m.material.uniforms.uK.value=a.shaft?.14:.24;
   }
-  for(const m of S.fans)m.rotation.z=t*.85;
+
   if(flags('shadow'))map(x);
   for(const m of S.zones.concat(S.dynamic)){
     const {lo,hi,dep}=m.userData;const pad=(w*.5+17)*(1+(Math.max(0,dep-m.position.z))/250);

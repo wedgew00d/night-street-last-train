@@ -1,14 +1,23 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.7.3　2026-12-13
+v0.8.0　冷却プラントの上層ルート　／　2026-12-13　公開版
 
 [PC・通常ブラウザで遊ぶ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
 
-![旧ドット版の主人公と8体の残像](comparison/frames/bdash24.webp)
+![冷却ファンの前を加速する搬送台](comparison/frames/b2.webp)
 
-**v0.7.3 で遊ぶには** 上のリンクから起動するか、展開したフォルダの `index.html` またはビルドした単体の `Night-Street-Last-Train-v073.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+## v0.8.0 の新しいルートを試す
+
+1. 上のリンクからゲームを開きます。オフラインで遊ぶ場合は、ソース版の `index.html` またはビルドした単体版の `Night-Street-Last-Train-v080.html` を WebGL 2 対応のブラウザで開きます。
+2. Esc または右上の一時停止から「冷却プラントから練習」を選ぶと、第2チェックポイントから始まります。最初から走る場合は、高架線を抜けた先です。
+3. D を2度押しして2回目を保持。黄色い矢印で右クリックして段差を上がり、青緑の UPPER ↗ の下でもう一度ダッシュジャンプ。左クリックで巡回機を斬りながら、次の矢印で搬送台に乗ります。タッチでは DASH をタップしてすぐ JUMP、攻撃は「斬」です。
+4. 搬送台の先端から次の足場へ跳ぶか、乗ったまま接続を待ちます。最後の矢印で4つ目の足場に着地するとチャイムが鳴り、出口で「上層突破」と区間タイムが出ます。落ちても下段からそのまま先へ進めます。
+
+[冷却プラントから練習する](https://wedgew00d.github.io/night-street-last-train/?practice=plant)　／　[練習用リンクを LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?practice=plant&openExternalBrowser=1)
+
+練習中は本編のベストを更新しません。ポーズの「プラント練習をやり直す」で再挑戦、「最初から」で本編に戻ります。練習を始めると、それまでの走行は終了します。
 
 ## 主人公と演出を見比べる
 
@@ -44,11 +53,11 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 - PC は V、タッチは右上の一時停止から「アクション演出」で精細と旧ドットの演出を切り替えます。P は演出全体の切り替えです。
 - 精細演出では「セイバーの軌跡・溜め」「ダッシュ演出・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に設定できます。V で旧版を選んでもこれらの選択は記憶されます。
 - 描画解像度は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンで軽量 1× を選べます。この解像度は再読み込みで初期値に戻ります。
-- `Night-Street-Compare-v073.html` で、初動、地上、空中、精細版、突き、高架線の6場面を見比べられます。右は「密着 8体」。左上のボタンで「前回 4体」と「短め 4体」を切り替えます。ドラッグで左右の境界が動きます。
+- `Night-Street-Compare-v080.html` で冷却プラントの6地点を比較できます。右は上層、左は下段。左上の「下段」を押すと v0.7.3 の同じ地点に切り替わります。境界をドラッグして確認できます。
 
 ## バージョンと資料
 
-[v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) を基にしています。v0.7.0〜v0.7.2 の試行は以下の制作記録とコミット履歴に保存しました。各公開版を [ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
+[前回の公開版 v0.7.3](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.7.3) から操作とキャラの初期設定を引き継ぎました。各版の経緯は以下の制作記録と、[ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
 
 | 版 | 確認できる内容 |
 |---|---|
@@ -60,7 +69,8 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 | [LAST TRAIN v0.7.0](history/v070.md) | キャラの材質、髪と裾、手元の描写、旧版との比較 |
 | [LAST TRAIN v0.7.1](history/v071.md) | 女性の横顔と上着、攻撃とダッシュの周辺描写、キャラ別の設定保存 |
 | [LAST TRAIN v0.7.2](history/v072.md) | 旧ドットの初期設定、前髪と目元、ポーズを残すダッシュ |
-| [LAST TRAIN v0.7.3](NOTES.md) | 最初の残像を本体に重ねる調整と間隔の切り替え |
+| [LAST TRAIN v0.7.3](history/v073.md) | 最初の残像を本体に重ねる調整と間隔の切り替え |
+| [LAST TRAIN v0.8.0](NOTES.md) | 冷却プラントの上層、搬送台、冷却ファンの連動、練習と区間計測 |
 
 ## 起動と操作
 
@@ -100,25 +110,27 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 python3 tools/build.py
 python3 tools/build_compare.py
 node test/play.cjs
+node test/skyway.cjs
+python3 test/plant.py Night-Street-Last-Train-v080.html
 node test/rail.cjs
 node test/action.cjs
 node test/echo.cjs
 node test/costume.cjs
-python3 test/modes.py Night-Street-Last-Train-v073.html
-python3 test/preferences.py Night-Street-Last-Train-v073.html
-python3 test/action.py Night-Street-Last-Train-v073.html
-python3 test/browser.py Night-Street-Last-Train-v073.html
-python3 test/render.py Night-Street-Last-Train-v073.html
-python3 test/passage.py Night-Street-Last-Train-v073.html
-python3 test/compare.py Night-Street-Compare-v073.html
+python3 test/modes.py Night-Street-Last-Train-v080.html
+python3 test/preferences.py Night-Street-Last-Train-v080.html
+python3 test/action.py Night-Street-Last-Train-v080.html
+python3 test/browser.py Night-Street-Last-Train-v080.html
+python3 test/render.py Night-Street-Last-Train-v080.html
+python3 test/passage.py Night-Street-Last-Train-v080.html
+python3 test/compare.py Night-Street-Compare-v080.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-比較画像は今回の単体版だけで再撮影できます。任意の互換性テストには、[v0.7.1](https://github.com/wedgew00d/night-street-last-train/tree/1fed0fd59b2a2e20b0b95d8faa0365dbf79f8740) と [v0.7.2](https://github.com/wedgew00d/night-street-last-train/tree/8ca38673e17bb421de2e79fa9d69b006404b0990) および [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を使います。
+比較画像を再撮影する場合は、[v0.7.3](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.7.3) の単体 HTML も用意してください。任意の互換性テストには、[v0.7.1](https://github.com/wedgew00d/night-street-last-train/tree/1fed0fd59b2a2e20b0b95d8faa0365dbf79f8740) と [v0.7.2](https://github.com/wedgew00d/night-street-last-train/tree/8ca38673e17bb421de2e79fa9d69b006404b0990) および [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を使います。
 
 ```sh
-python3 test/modes.py Night-Street-Last-Train-v073.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v072.html
-python3 tools/capture.py Night-Street-Last-Train-v073.html
+python3 test/modes.py Night-Street-Last-Train-v080.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v072.html
+python3 tools/capture.py Night-Street-Last-Train-v080.html ../Night-Street-Last-Train-v073.html
 python3 tools/build_compare.py
 ```

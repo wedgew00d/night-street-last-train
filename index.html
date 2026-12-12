@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>NIGHT STREET  /  LAST TRAIN  v0.7.3</title>
+<title>NIGHT STREET  /  LAST TRAIN  v0.8.0</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -20,6 +20,7 @@
     <div id="chain"></div>
   </div>
   <div id="route"><div id="fill"></div></div>
+  <div id="split" hidden></div>
   <div id="warning" hidden>⚠　突進</div>
   <button id="fsBtn" aria-label="全画面"></button>
   <button id="fxBtn" aria-label="ポーズ・設定" title="ポーズ・設定（Esc）"><svg viewBox="0 0 32 32"><path d="M11 7v18M21 7v18" stroke="currentColor" stroke-width="4"/></svg></button>
@@ -28,9 +29,9 @@
       <div class="head"><strong>NIGHT STREET</strong><b>LAST TRAIN</b></div>
       <p id="ver"></p>
       <button id="resume">ゲームに戻る　▸</button>
-      <div class="choices"><button id="heroBtn"></button><button id="music"></button><button id="quality"></button><button id="replayRail" hidden>列車をもう一度</button><button id="restart">最初から</button></div>
-      <div id="how"><b>夜行ホームを目指して右へ</b><br>
-      左右の移動を2度押しすると連続ダッシュ。スマホはDASHをタップしてからJUMPで大きく跳べる。斬撃で敵の弾も消せるよ。長押しで溜めて、離すと大技。<br>
+      <div class="choices"><button id="heroBtn"></button><button id="music"></button><button id="quality"></button><button id="replayRail" hidden>列車をもう一度</button><button id="plant">冷却プラントから練習</button><button id="restart">最初から</button></div>
+      <div id="how"><b>青緑の矢印で跳ぶと冷却プラントの上層へ</b><br>
+      左右の移動を2度押しすると連続ダッシュ。スマホはDASHをタップしてからJUMPで大きく跳べる。斬撃で敵の弾も消せるよ。長押しで溜めて、離すと大技。上層で足場を4つつなぐと「上層突破」。練習中はベストを更新しません。<br>
       <span>PC　A / D 移動　左クリック 斬る　右クリック ジャンプ・空中ダッシュ　E 調べる　H キャラ　U HUD　M 音楽　P 演出　V アクション演出　B キャラ描画　N 追加エフェクト　G 残像／光跡　T 残像の間隔</span></div>
       <div id="fxList"></div>
     </div>
@@ -47,6 +48,8 @@
 <script src="lib/three.min.js"></script>
 <script src="js/level.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/skyway.js"></script>
+<script src="js/freight.js"></script>
 <script src="js/run.js"></script>
 <script src="js/express.js"></script>
 <script src="js/light.js"></script>

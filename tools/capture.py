@@ -1,48 +1,36 @@
-"""Rebuild three spacing presets from one v0.7.3 build. Use a fixed input trace."""
-import base64, json, os, pathlib, shutil, subprocess, sys
+"""Capture six landmarks on the two routes plus the original factory in v0.7.3."""
+from pathlib import Path
 from playwright.sync_api import sync_playwright
-root=pathlib.Path(__file__).resolve().parents[1]
+import os, sys, shutil, subprocess, base64, json
+root=Path(__file__).resolve().parents[1]
 out=root/'comparison/frames'
 out.mkdir(exist_ok=True,parents=True)
-route=json.loads(subprocess.check_output(['node','test/play.cjs','--trace'],cwd=root,text=True).splitlines()[-1])
-positions={}
-errors=[]
+targets=[3266,3408,3725,3895,4112,4376]
+def trace(name):
+    return json.loads(subprocess.check_output(['node','test/skyway.cjs','--trace',name],cwd=root,text=True))
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
- # Each side receives identical commands, timestamps, pose selection and RNG.
- dash=[dict(right=True,dash=True,autoDash=True,jump=28<=i<42,attack=i==52) for i in range(82)]
- thrust=[dict(right=True,dash=True,autoDash=True,attack=i==22) for i in range(34)]
- for case,seq,frames in [('dash',dash,[6,24,36]),('fine',dash,[24]),('white',thrust,[27]),('mob',route,[616])]:
-  touch=case=='mob'
-  # Wide, dense and short. Only the spacing changes between captures.
-  for label in 'abc':
-   doc=sys.argv[1]
-   pg=browser.new_page(viewport={'width':873,'height':394} if touch else {'width':1152,'height':648},device_scale_factor=2.55 if touch else 1,is_mobile=touch,has_touch=touch)
-   pg.on('pageerror',lambda e:errors.append(str(e)))
-   pg.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
-   pg.goto(pathlib.Path(doc).resolve().as_uri()+'?manual')
-   keys=('b' if touch or case=='fine' else '')+{'a':'tt','b':'','c':'t'}[label]
-   for key in keys:pg.keyboard.press(key)
-   pg.evaluate('''([inputs,lit])=>{
-      window.g=__game;window.route=inputs;g.hide(true);if(lit)document.getElementById('heroBtn').click();
-      let seed=480;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    }''',[seq,case=='white'])
-   prev=0
-   for f in frames:
-
-    pose,dim,pixels=pg.evaluate('''([prev,f])=>{
-      g.advance(route.slice(prev,f));g.paint();
-      const c=document.getElementById('c'),s=g.sim;
-      return [[s.p.x,s.p.y,s.p.face,s.p.atk?.id,g.cam.x,...g.F.U.uCam.value.toArray()],[c.width,c.height],
-       c.toDataURL('image/webp',.978).split(',')[1]]
-    }''',[prev,f])
-    prev=f
-    assert pose==positions.setdefault((f,case),pose)
-    assert dim==([1437,648] if touch else [1152,648]),dim
-    assert pg.evaluate("g.current.echo.profile.id")==dict(a="wide",b="dense",c="short")[label]
-    fn=label+case+str(f)
-    (out/(fn+'.webp')).write_bytes(base64.b64decode(pixels))
-    print(fn,dim,pose,flush=True)
-   pg.close()
- browser.close()
-assert not errors,errors
+    b=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),
+        args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    for label,run,path in [('a','lower',sys.argv[1]),('b','upper',sys.argv[1]),('c','lower',sys.argv[2])]:
+        page=b.new_page(viewport={'width':1152,'height':648},device_scale_factor=1)
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('console',lambda msg:errors.append(msg.text[:500]) if msg.type=='error' else None)
+        page.context.set_offline(True)
+        page.goto(Path(path).resolve().as_uri()+'?manual')
+        page.evaluate('''inputs=>{
+           let seed=480; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+           window.g=__game;g.hide(true);window.pathIn=inputs;window.indexIn=0;
+        }''',trace(run))
+        for i,x in enumerate(targets):
+            pose,url=page.evaluate('''x=>{
+               while(g.sim.p.x<x&&indexIn<pathIn.length)g.advance([pathIn[indexIn++]]);
+               const s=g.sim;g.paint();
+               return [[s.p.x,s.p.y,s.sky?.on,s.clock,g.cam.x],document.getElementById('c').toDataURL('image/webp',.975)];
+            }''',x)
+            assert x<=pose[0]<x+8,pose
+            (out/(label+str(i)+'.webp')).write_bytes(base64.b64decode(url.split(',')[1]))
+            print(label,i,pose,flush=True)
+        assert not errors,errors
+        page.close()
+    b.close()

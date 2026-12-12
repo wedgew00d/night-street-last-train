@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import os, pathlib, shutil, sys
-url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v073.html').resolve().as_uri()
+url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v080.html').resolve().as_uri()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox'])
  for w,h in [(1366,768),(873,394),(390,844)]:
@@ -20,11 +20,11 @@ with sync_playwright() as pw:
    before=p.locator('#left').get_attribute('src')
    if touch:p.tap('#old')
    else:p.click('#old')
-   assert '短め 4体' in p.inner_text('#old') and p.locator('#left').get_attribute('src')!=before
+   assert 'v0.7.3' in p.inner_text('#old') and p.locator('#left').get_attribute('src')!=before
    p.evaluate('document.querySelector("#left").decode()')
    assert p.evaluate("document.getElementById('left').naturalWidth===document.getElementById('right').naturalWidth")
    p.click('#old')
-   assert '前回 4体' in p.inner_text('#old') and p.locator('#left').get_attribute('src')==before
+   assert '下段' in p.inner_text('#old') and p.locator('#left').get_attribute('src')==before
   p.click('#zoom')
   r=p.locator('#viewport').bounding_box()
   x,y=r['x']+.76*r['width'],r['y']+.6*r['height']
