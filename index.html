@@ -3,11 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>NIGHT STREET  /  LAST TRAIN  v0.9.0</title>
+<title>NIGHT STREET  /  LAST TRAIN  v1.0.0</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<main id="departure" hidden>
+ <canvas id="city" width="640" height="360" aria-hidden="true"></canvas>
+ <div id="titleRail"><b>07</b><span>七番街　 <i></i>　 中央駅</span></div>
+ <button id="titleAudio" aria-label="音楽切り替え">♪ BGM　ON</button>
+ <div id="splash">
+  <svg id="brand" viewBox="0 0 500 246" role="img" aria-label="NIGHT STREET">
+<defs><linearGradient id="ivory" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff"/> <stop offset="1" stop-color="#bee6f0"/></linearGradient>
+<linearGradient id="iceType" x1="0" x2=".18" y1="0" y2="1"><stop stop-color="#abffff"/> <stop offset="1" stop-color="#37ccc9"/></linearGradient></defs>
+<g transform="rotate(-4 250 122)">
+<g transform="translate(56 20) skewX(-13) scale(1.278688524590164 1.07)" fill="url(#ivory)" fill-rule="evenodd"><path transform="translate(0 0)" d="M0 100V0H20L46 51V0H66V100H47L20 48V100Z"/><path transform="translate(71 0)" d="M0 0H21V100H0Z"/><path transform="translate(97 0)" d="M67 10V32H46V19H21V81H46V61H34V43H67V89L56 100H0V13L13 0H56Z"/><path transform="translate(169 0)" d="M0 0H21V40H45V0H66V100H45V59H21V100H0Z"/><path transform="translate(240 0)" d="M0 0H65V19H43V100H22V19H0Z"/></g><g transform="translate(31 134) skewX(-13) scale(1.076167076167076 0.97)" fill="url(#iceType)" fill-rule="evenodd"><path transform="translate(0 0)" d="M0 12L12 0H65V19H21V35L65 51V88L53 100H0V81H44V65L0 49Z"/><path transform="translate(70 0)" d="M0 0H65V19H43V100H22V19H0Z"/><path transform="translate(140 0)" d="M0 100V0H56L67 11V48L56 59L69 100H46L35 63H21V100ZM21 19V44H46V19Z"/><path transform="translate(214 0)" d="M0 0H59V19H21V40H53V59H21V81H59V100H0Z"/><path transform="translate(278 0)" d="M0 0H59V19H21V40H53V59H21V81H59V100H0Z"/><path transform="translate(342 0)" d="M0 0H65V19H43V100H22V19H0Z"/></g>
+<path fill="#ff744e" d="M456 20h10l-21 91h-10zM472 20h5l-16 70h-5z"/>
+<path fill="#63f6f4" d="M15 127h83l-40 3H0zM427 123h74l-73 4z"/>
+</g></svg>
+  <div id="subtitle">LAST TRAIN</div>
+  <div id="boarding">
+   <button id="go"><span>ゲーム開始</span><small>START　 ▸</small></button>
+   <div class="trials"><button id="trialPlant">プラント練習</button><button id="trialGate">鴉羽戦</button></div>
+   <button id="difficulty"><span>難易度</span><b id="rule"></b><i>⇄</i></button>
+  </div>
+ </div>
+ <div id="pb"></div><div id="buildNo">V 1.0.0</div>
+</main>
 <div id="frame">
   <div id="view"><canvas id="c"></canvas></div>
   <canvas id="hud"></canvas>
@@ -17,9 +39,9 @@
     <div id="district">01 / 雨の七番街</div>
     <div id="vital"></div><div id="charge"></div>
     <div id="time">00:00.00</div>
-    <div id="chain"></div>
+    <div id="chain"></div><div id="pace" hidden></div>
   </div>
-  <div id="route"><div id="fill"></div></div>
+  <div id="route"><div id="fill"></div><div id="stops"></div></div>
   <div id="enemyPanel" hidden><div class="call"><strong>鴉羽</strong><span>KARASU &nbsp; / &nbsp; 07</span><b id="enemyPhase"></b></div><div class="hpTrack"><i id="enemyHp"></i></div><div id="cue"></div></div>
   <div id="split" hidden></div>
   <div id="warning" hidden>⚠　突進</div>
@@ -27,18 +49,29 @@
   <button id="fxBtn" aria-label="ポーズ・設定" title="ポーズ・設定（Esc）"><svg viewBox="0 0 32 32"><path d="M11 7v18M21 7v18" stroke="currentColor" stroke-width="4"/></svg></button>
   <div id="fxPanel">
     <div class="pauseWrap">
-      <div class="head"><strong>NIGHT STREET</strong><b>LAST TRAIN</b></div>
+      <div class="head"><strong>PAUSE</strong><b id="rulePanel">LAST TRAIN</b></div>
       <p id="ver"></p>
       <button id="resume">ゲームに戻る　▸</button>
-      <div class="choices"><button id="heroBtn"></button><button id="music"></button><button id="quality"></button><button id="replayRail" hidden>列車をもう一度</button><button id="gate">終着ゲートから練習</button><button id="edition"></button><button id="plant">冷却プラントから練習</button><button id="restart">最初から</button></div>
-      <div id="how"><b>終着ゲートの番機「鴉羽」</b><br>
+      <div class="columns"><div class="controlPane"><div class="choices"><button id="heroBtn"></button><button id="music"></button><button id="quality"></button><button id="replayRail" hidden>列車をもう一度</button><button id="gate">終着ゲートから練習</button><button id="edition"></button><button id="plant">冷却プラントから練習</button><button id="restart">最初から</button><button id="home">タイトルへ</button></div>
+      <section id="mix"><label>音楽<input id="bgmLevel" type="range" min="0" max="100"><output></output></label>
+      <label>効果音<input id="seLevel" type="range" min="0" max="100"><output></output></label>
+      <label>雨音<input id="rainLevel" type="range" min="0" max="100"><output></output></label></section>
+      <button id="auto"></button><div id="how"><b>終着ゲートの番機「鴉羽」</b><br>
       赤い突進はジャンプか溜め斬り。金の着地予告から離れ、桃色の光弾は斬って反射。青く光ったら追撃！<br>左右の移動を2度押しすると連続ダッシュ。スマホはDASHをタップしてからJUMPで大きく跳べる。斬撃で敵の弾も消せるよ。長押しで溜めて、離すと大技。上層で足場を4つつなぐと「上層突破」。練習中はベストを更新しません。敵の切替は現在のモードを最初からやり直します。<br>
       <span>PC　A / D 移動　左クリック 斬る　右クリック ジャンプ・空中ダッシュ　E 調べる　H キャラ　U HUD　M 音楽　P 演出　V アクション演出　B キャラ描画　N 追加エフェクト　G 残像／光跡　T 残像の間隔</span></div>
-      <div id="fxList"></div>
+      </div><div id="fxList"></div></div>
     </div>
   </div>
-  <div id="report" hidden><section><small>NIGHT STREET　 /　 LAST TRAIN</small><h1>STAGE CLEAR</h1>
-    <div id="results"></div><p id="best"></p><button id="again">もう一度走る　↻</button></section></div>
+  <div id="report" hidden><section class="pass">
+    <div class="passHead"><span>07　 /　 NIGHT STREET</span><b id="passMode"></b></div>
+    <div class="paper">
+     <div class="summary"><h1>STAGE CLEAR</h1><div id="results"></div><p id="best"></p></div>
+     <div class="stamp"><small id="stampTitle">RANK</small><strong id="rank"></strong></div>
+    </div>
+    <div id="legs"></div>
+    <div id="feats"></div><div id="passHint"></div>
+    <div class="ticketFoot"><button id="again">もう一度走る　↻</button><button id="return">タイトルへ</button></div>
+  </section></div>
   <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
   <div class="tbtn dash" data-act="dash">DASH</div>
   <div class="tbtn attack" data-act="attack">斬</div>
@@ -53,6 +86,7 @@
 <script src="js/freight.js"></script>
 <script src="js/encounter.js"></script>
 <script src="js/karasu.js"></script>
+<script src="js/timetable.js"></script>
 <script src="js/run.js"></script>
 <script src="js/express.js"></script>
 <script src="js/light.js"></script>
@@ -67,6 +101,7 @@
 <script src="js/hud.js"></script>
 <script src="js/echo.js"></script>
 <script src="js/current.js"></script>
+<script src="js/departure.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -87,7 +87,7 @@ with sync_playwright() as pw:
     print('PASS touch multitap, dash latch, jump, cancel, release, pause, resize',flush=True)
     b.close()
     live=start(800,450,False,False)
-    live.wait_for_function('g.sim.frame>1',timeout=45000)
+    assert live.evaluate('g.atTitle && g.sim.frame===0') and live.is_visible('#go')
     live.keyboard.down('d');live.wait_for_function('g.sim.p.x>160',timeout=45000);live.keyboard.up('d')
     print('PASS real time loop',flush=True)
     browser.close()

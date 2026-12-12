@@ -18,7 +18,7 @@ function reset(s){
  const b=s.guard;
  Object.assign(s.duel,{mode:'idle',age:0,len:1,turn:0,phase:1,repeat:false,
    from:b.sx,to:b.sx,face:-1,mark:b.sx,splash:0,echo:null,ring:0,blast:0,
-   line:[],deflect:0,flash:0,opening:0});
+   line:[],shards:[],broken:0,deflect:0,flash:0,opening:0});
  Object.assign(b,{type:'dummy',respawn:0,x:b.sx,y:352,h:40,hw:14,dir:-1,flash:0,stun:0});
  s.bullets=s.bullets.filter(v=>!v.gate);
 }
@@ -60,7 +60,7 @@ function platform(s){
        emit(s,kite?'chirp':'coil',e.x,e.y-12);
      }
    }else if(e.mode==='warn'){
-     if(t>=(kite?17:29)){
+     if(t>=(kite?(s.hard?13:17):(s.hard?24:29))){
        e.t=0;e.mode='go';
        if(!kite)emit(s,'skid',e.x,e.y);
      }
@@ -81,23 +81,24 @@ function rush(s,again=false){
  q.face=s.p.x<b.x?-1:1;
  q.from=b.x;q.to=clamp(b.x+q.face*(q.phase===2?178:163),6154,6494);
  q.repeat=again;
- enter(q,'wind',again?28:q.phase===2?36:43);emit(s,'coil',b.x);
+ enter(q,'wind',s.hard?(again?24:q.phase===2?31:36):again?28:q.phase===2?36:43);emit(s,'coil',b.x);
 }
 function choose(s){
  const q=s.duel,b=s.guard;
  q.repeat=false;
- const kind=q.turn++%3;
+ const pattern=q.phase===1?[0,2,1]:[0,1,1,2];
+ const kind=s.hard?pattern[q.turn++%pattern.length]:q.turn++%3;
  if(kind===0)rush(s);
  if(kind===1){
    q.from=b.x;q.mark=clamp(s.p.x,6150,6492);
-   enter(q,'aim',q.phase===2?45:53);emit(s,'lift',b.x);
+   enter(q,'aim',s.hard?41:q.phase===2?45:53);emit(s,'lift',b.x);
  }
  if(kind===2){
    q.from=b.x;
    const sign=s.p.x<b.x?1:-1;
    q.to=clamp(s.p.x+sign*133,6150,6492);
    if(Math.abs(q.to-s.p.x)<95)q.to=clamp(s.p.x-sign*125,6150,6492);
-   enter(q,'focus',q.phase===2?47:56);emit(s,'tune',b.x);
+   enter(q,'focus',s.hard?42:q.phase===2?47:56);emit(s,'tune',b.x);
  }
 }
 function wave(s,x,dir,high=false){
@@ -105,9 +106,18 @@ function wave(s,x,dir,high=false){
  s.bullets.push({gate:high?'orb':'wave',x:x+dir*(high?14:19),y:high?335:343,vx:spd*dir,life:120});
  emit(s,high?'pulse':'shot',x,high?335:343);
 }
+function detach(s){
+ const b=s.guard,q=s.duel;
+ if(q.broken>=2)return;
+ const side=q.broken===0?-1:1;
+ q.broken++;
+ q.shards.push({x:b.x+side*20,h:352-b.y+26,side,age:0});
+ emit(s,'fracture',b.x+side*20,b.y-26);
+}
 function before(s){
  const b=s.guard,p=s.p,q=s.duel;
  if(s.hitstop||p.dead)return;
+ for(let n=q.shards.length-1;n>=0;n--)if(++q.shards[n].age>35)q.shards.splice(n,1);
  platform(s);
  if(b.dead){
    if(q.blast>0)--q.blast;
@@ -148,7 +158,7 @@ function before(s){
    if(t===q.len){
      b.type='dummy';q.splash=10;
      if(q.phase===2&&!q.repeat&&Math.abs(p.x-b.x)>18)rush(s,true);
-     else enter(q,'rest',42);
+     else enter(q,'rest',s.hard?30:42);
    }
    break;
  case 'aim':
@@ -161,7 +171,7 @@ function before(s){
    b.x=q.from+(q.to-q.from)*u;b.y=296+56*u*u;
    b.type='heavy';b.stun=1;b.h=33;
    if(t===q.len){
-     enter(q,'rest',55);b.type='dummy';q.splash=20;
+     enter(q,'rest',s.hard?33:55);b.type='dummy';q.splash=20;
      emit(s,'slam',b.x,348);
      wave(s,b.x,-1);wave(s,b.x,1);
    }
@@ -174,7 +184,7 @@ function before(s){
    break;
  }
  case 'fire':
-   if(q.phase===2&&t===19&&!q.echo)wave(s,b.x,q.face,true);
+   if((s.hard||q.phase===2)&&t===19&&!q.echo)wave(s,b.x,q.face,true);
    if(t>=q.len&&!q.echo)choose(s);
    break;
  case 'molt':
@@ -194,7 +204,7 @@ function before(s){
    v.x+=v.vx;
    if((v.x-b.x)*v.vx>=-6*Math.abs(v.vx)){
      q.echo=null;q.deflect++;q.ring=21;
-     b.hp-=6;b.flash=8;s.hitstop=5;
+     detach(s);b.hp-=6;b.flash=8;s.hitstop=5;
      emit(s,'rebound',b.x,b.y-22);
      s.events.push({t:'hit',x:b.x,y:b.y-20,face:-q.face,heavy:true});
      if(b.hp<=0){b.dead=true;s.events.push({t:'kill',x:b.x,y:b.y-20,type:'heavy'});}
@@ -243,7 +253,7 @@ function after(s,oldFrame){
  if(b.flash===7&&s.p.atk?.hit.has(b)){
    // A third slash or charged cut made during a red tell breaks the rush.
    if(q.mode==='wind'&&s.ATK[s.p.atk.id].heavy){
-     enter(q,'crack',54);q.ring=19;emit(s,'rebound',b.x,b.y-20);
+     detach(s);enter(q,'crack',54);q.ring=19;emit(s,'rebound',b.x,b.y-20);
    }
  }
 }

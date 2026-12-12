@@ -50,7 +50,7 @@ console.log('PASS v0.2.9 fingerprints, dash jump, air dash, charge, combo, wall 
 // Complete from the actual start, no mutation of state, teleportation or debug inputs.
 function race(){
  const route=[];
- const s=TrainRun.create(false,process.argv.includes("--classic"));
+ const s=TrainRun.create(false,process.argv.includes("--classic"),process.argv.includes("--rush"));
  let jump=0,lastJump=-60;
  for(let frame=0;frame<4800&&!s.cleared;frame++){
   const p=s.p,b=s.guard,going=p.x<6140||b.dead;

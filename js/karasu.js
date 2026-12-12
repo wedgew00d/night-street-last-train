@@ -219,6 +219,7 @@ function build(T,S,s){
      const span=second?5:4;
      const sweep=(warm||rush)&&!rear;
      for(let a=span-1;a>=0;a--){
+       if(a===span-1&&q.broken>=(side<0?1:2))continue;
        const u=a/(span-1);
        const da=tilt+spread*(.82-1.56*u)+.053*sin(t*.12+u*3+side);
        const angle=sweep?(f===1?PI-.55-u*.59:.55+u*.59):side>0?da:PI-da;
@@ -314,6 +315,14 @@ function build(T,S,s){
    lamp.x=-2000;lamp.power=0;
    if(abs(b.x-base)<445&&(!b.dead||q.blast)){
      boss(s.frame,on('impact'));
+     if(on('impact'))for(const part of q.shards){
+       const a=part.age,d=part.side;
+       for(let j=0;j<3;j++){
+         const xx=part.x+d*a*(1.29+j*.57),yy=part.h+(1.6-j*.68)*a-.104*a*a;
+         if(yy>2)quill(xx,yy,6-j,d*(.52+a*.21+j*.48),13-j*3,3,metal,ice,1.68);
+         else if(yy>-16)sparks(xx,2,1-yy*.25,5,amber,1.91);
+       }
+     }
      lamp.x=b.x;lamp.y=352-b.y+18;
      lamp.c.setHex(q.mode==='crack'?ice:q.mode==='focus'?pink:red);
      lamp.power=b.dead?q.blast*.048:q.mode==='wind'?1+q.age/38:q.phase===2?1.42:.93;

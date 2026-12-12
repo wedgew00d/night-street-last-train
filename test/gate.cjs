@@ -1,8 +1,8 @@
 // Full input-only route for practice and movie, then targeted edge cases.
 const assert=require('node:assert/strict');
 for(const u of ['level','sim','run'])require('../js/'+u);
-function trial(){
- const s=TrainRun.create("gate"),q=s.duel,path=[],ev=[],stats={};
+function trial(hard=false){
+ const s=TrainRun.create("gate",false,hard),q=s.duel,path=[],ev=[],stats={};
  let prev='',jump=0,jd=0;
  for(let i=0;i<5000&&!s.cleared&&s.deaths===0;i++){
  const b=s.guard,p=s.p,x=b.x-p.x,gap=Math.abs(x),f=x>0?1:-1,going=p.x<6140||b.dead;
@@ -40,9 +40,21 @@ function trial(){
 
  return {s,ev,path,stats};
 }
-const {s,ev,path,stats}=trial();
+const {s,ev,path,stats}=trial(process.argv.includes("--rush"));
+if(process.argv.includes("--log")){console.log(s.clock,s.cleared,s.p.hp,s.deaths,stats,ev.filter(x=>x[8]));return;}
 if(process.argv.includes('--trace')){console.log(JSON.stringify(path));return;}
 assert(s.cleared&&s.guard.dead&&s.p.hp===16&&s.deaths===0&&!stats.hurt);
+const rush=process.argv.includes('--rush')?{s,stats}:trial(true);
+assert(rush.s.cleared&&rush.s.guard.dead&&rush.s.hard&&!rush.stats.hurt);
+assert.equal(rush.s.clock,953);
+assert.equal(rush.s.p.hp,16);
+assert.equal(rush.s.trip.air,3);
+assert.equal(rush.stats.slam,3);
+assert.equal(rush.stats.parry,2);
+assert.equal(rush.stats.fracture,2);
+assert.equal(rush.stats.collapse,1);
+console.log('PASS RUSH no damage, consecutive dives, both armor plates, air dashes',rush.s.clock);
+if(process.argv.includes('--rush'))return;
 assert.equal(s.clock,901);
 assert.equal(stats.slam,2);
 assert.equal(stats.parry,2);

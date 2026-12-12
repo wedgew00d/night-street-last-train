@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const hash = require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 for (const [file, expected] of [
   ['level', 'e7ed45d6746c6a5e076efbb28854a6e8a0567846313f477f4a13d3ba3f391db5'],
-  // v0.9 includes terminal combat. Gate tests also run the v0.8.0 replay.
-  ['run', 'b8b23794d0d583b384ad4dd1e733a0cf525b9b68715836f6d96956b387537747']]) {
+  // v1.0 adds timed splits and RUSH. Verify the standard play trace below.
+  ['run', '2537523b29d7e2a2d942b044307df176376601fce98c04d99230d64f11c8e2f2']]) {
   const bytes=fs.readFileSync(path.join(__dirname,'..','js',file+'.js'));
   assert.equal(hash.createHash('sha256').update(bytes).digest('hex'),expected);
 }

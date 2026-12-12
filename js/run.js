@@ -2,10 +2,9 @@
 (function(G){
 const zones=['雨の七番街','高架線','冷却プラント','夜行ホーム','終着ゲート'];
 
-if(typeof module!=='undefined'&&module.exports){require('./skyway.js');require('./encounter.js');}
-function create(practice=false,classic=false){
+if(typeof module!=='undefined'&&module.exports){require('./timetable.js');require('./skyway.js');require('./encounter.js');}
+function create(practice=false,classic=false,hard=false){
  const gate=practice==='gate';
- const key=classic?'night-street.last-train.1':'night-street.last-train.2';
  const s=ZankoSim.create(), guard=s.enemies.at(-1);
  for(const e of s.enemies){
    e.maxHp=e.hp=e===guard?24:e.type==='heavy'?8:e.type==='turret'?3:2;
@@ -14,9 +13,7 @@ function create(practice=false,classic=false){
  // Block the end until the last encounter is won. Keep the finish line accessible from the left.
  for(let j=0;j<s.L.GY;j++)s.L.t[j*s.L.W+408]=1;
  const target=s.goal.x; s.goal.x=Infinity;
- let best=null;
- try{best=JSON.parse(localStorage.getItem(key));}catch(_){}
- Object.assign(s,{guard,key,classic,gate,target,chain:0,peak:0,count:0,life:0,clock:0,started:false,sector:0,zones,best,record:false});
+ Object.assign(s,{guard,classic,gate,target,chain:0,peak:0,count:0,life:0,clock:0,started:false,sector:0,zones,best:null,record:false});
  Skyway.setup(s,!!practice&&!gate);
  if(!classic)Encounter.setup(s,gate);
  else if(gate){
@@ -24,6 +21,7 @@ function create(practice=false,classic=false){
    s.checks.forEach(a=>a.on=true);s.sector=4;s.best=null;
    s.enemies.forEach(e=>{if(!e.boss)e.dead=true;});
  }
+ Timetable.prepare(s,hard);
  return s;
 }
 function step(s,i){
@@ -56,6 +54,9 @@ function step(s,i){
  ZankoSim.step(s,i);
  Skyway.after(s,oldY,oldFrame);
  if(!s.classic)Encounter.after(s,oldFrame);
+ if(s.hard&&s.frame!==oldFrame)for(const e of s.enemies){
+   if(e.type==='turret'&&e.cool===105)e.cool=74;
+ }
  // A high jump can pass above the old checkpoint's 40-unit sensor.
  for(const c of s.checks)if(!c.on&&!p.dead&&p.x>=c.x){
    c.on=true;s.spawn={x:c.x,y:c.y};p.hp=s.C.HP;s.events.push({t:'check',x:c.x,y:c.y});
@@ -70,6 +71,7 @@ function step(s,i){
      s.best=s.clock;s.record=true;try{localStorage.setItem(s.key,JSON.stringify(s.clock));}catch(_){}
    }
  }
+ Timetable.record(s);
 }
 G.TrainRun={create,step};
 })(globalThis);

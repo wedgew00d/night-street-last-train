@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import os, pathlib, shutil, sys
-url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v090.html').resolve().as_uri()
+url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v100.html').resolve().as_uri()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox'])
  for w,h in [(1366,768),(873,394),(390,844)]:

@@ -2,13 +2,13 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.9.0';
+const VERSION = 'v1.0.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
 const params=new URLSearchParams(location.search),classic=params.get('combat')==='classic';
 const gate=params.get('practice')==='gate',plant=params.get('practice')==='plant',practice=plant||gate;
-const sim = TrainRun.create(gate?'gate':plant,classic);
+const sim = TrainRun.create(gate?'gate':plant,classic,params.get('level')==='rush');
 const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
@@ -223,12 +223,12 @@ let hitI = 0, nearWas = false;
 const cam = { x: sim.p.x, lift:0 };
 let ext = null, tSec = 0, bladeI = 0;
 function tick() {
-  if(paused||sim.cleared)return; tSec += 1 / 60; hud.tick(1 / 60);
+  if(atTitle||paused||sim.cleared)return; tSec += 1 / 60; hud.tick(1 / 60);
   if (hud.panel) { readInput();                       // 記録を読んでいる間は、舞台の時間を止める（雨と光は動きつづける）
     if (padEdge.close) { hud.close(); padBlock = true; } else if (padEdge.next) { hud.next(); padBlock = true; }      // パッド：×・□・△・十字キー上で送る、○・OPTIONS で閉じる
     return; }
   const inp = readInput();
-  TrainRun.step(sim,inp); Express.tick(S.rail,sim.p.x); story();
+  TrainRun.step(sim,inp); Express.tick(S.rail,sim.p.x); story();adjustScene();
   for (const e of sim.events) { splinters.event(e); current.dispatch(e,sim.p,A); onEvent(e); if (AU && e.t !== 'talk') try { AU.event(e); } catch (_) { } }
   sim.events.length = 0; Hero.actorStep(A, sim); Hero.fxStep();
   splinters.step(sim.p);current.step(sim.p,A);
@@ -384,7 +384,7 @@ function rainSound() { if (rainCtx) { if (rainCtx.state === 'suspended') rainCtx
   try { const c = rainCtx = new (window.AudioContext || window.webkitAudioContext)(), n = c.sampleRate * 2, buf = c.createBuffer(2, n, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let b = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b; } }
     const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
-    const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.05, c.currentTime + 1.5); s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(c.destination); s.start(); rainSound.gain = g; } catch (_) { } }
+    const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(AU.vol.rain/880, c.currentTime + 1.5); s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(c.destination); s.start(); rainSound.gain = g; } catch (_) { } }
 
 // ---- UI（ドットにしない） ----
 function toggleAction(){
@@ -441,17 +441,19 @@ let fps = 0, fpsN = 0, fpsT = performance.now();
 function info(){ $('ver').textContent=VERSION+'   /   '+fps+' fps   /   '+(W*quality)+' × '+(H*quality)+'   /   '+S.count.toLocaleString()+' blocks';}
 // Keep focus on the game instead of activating a focused menu button with Space.
 document.querySelectorAll('button').forEach(el=>el.addEventListener('click',()=>el.blur()));
-addEventListener('visibilitychange',()=>{AU.hidden(document.hidden);if(document.hidden){if(rainCtx)rainCtx.suspend();if(sim.started)pause(true);}});
+addEventListener('visibilitychange',()=>{AU.hidden(document.hidden);if(document.hidden){if(rainCtx)rainCtx.suspend();if(sim.started)pause(true);}else if(rainCtx?.state==='suspended')rainCtx.resume();});
 // Clear menu touch input before resuming. The stock input mapping stays byte-identical.
 addEventListener('pointerdown',e=>{if(paused&&!e.target.closest('button,#fxPanel'))e.stopImmediatePropagation();},true);
 const fmt=f=>String(Math.floor(f/3600)).padStart(2,'0')+':'+String(Math.floor(f/60)%60).padStart(2,'0')+'.'+String(Math.floor(f%60*100/60)).padStart(2,'0');
 function display(){
+ routeDisplay();
  $('fill').style.transform='scaleX('+clamp((sim.p.x-152)/(sim.target-152),0,1)+')';
  $('time').textContent=fmt(sim.clock);$('district').textContent='0'+(sim.sector+1)+'   /   '+sim.zones[sim.sector];
  const line=sim.sky;
  if(line.on>=0)$('district').textContent=line.on===1?'03   /   搬送台':'03   /   上層通路';
  if(practice)$('district').textContent+='  •  練習';
  else if(classic)$('district').textContent+='  •  旧版';
+ if(sim.hard)$('district').textContent+='  /  RUSH';
  $('split').hidden=!line.flashes;
  if(line.flashes)$('split').textContent=(line.clear?'上層突破':line.split?'冷却プラント':'')+'    '+fmt(line.split);
  $('chain').textContent=sim.chain>1?'× '+String(sim.chain).padStart(2,'0')+'  CHAIN':'';
@@ -483,24 +485,31 @@ function finish(){
    const item=document.createElement('span');item.textContent=text;return item;
  }));
  $('best').textContent=gate?'終着ゲート練習   /   '+fmt(sim.clock):plant?'練習終了   /   '+(sim.sky.clear?'上層突破':'冷却プラント')+'   '+fmt(sim.sky.split):(sim.record?'NEW BEST   ':'BEST   ')+fmt(sim.best);
- document.body.classList.add('ended');releaseAll();
+ ticket();document.body.classList.add('ended');releaseAll();
 }
 function pause(on){
- if(sim.cleared)return;
- paused=on;releaseAll();
+ if(sim.cleared||atTitle)return;
+ paused=on;releaseAll();budget.reset();
  if(AU)AU.rail(S.rail,cam.x,paused);
  $('replayRail').hidden=sim.p.x<1392||sim.p.x>2816;rmbRecent=0;for(const k in latch)latch[k]=0;
  $('fxPanel').classList.toggle('show',paused);$('fxBtn').classList.toggle('show',paused);
  document.body.classList.toggle('paused',paused);AU.setPlay(!paused);
 }
-function soundUI(){ $('music').textContent='音楽　'+(AU.vol.bgm?'ON':'OFF');}
-$('music').onclick=()=>{wake();AU.setVol('bgm',AU.vol.bgm?0:50);soundUI();};
-$('quality').onclick=()=>{quality=quality%3+1;alloc();qualityUI();info();};
-function qualityUI(){ $('quality').textContent='描画　'+['','軽量 1×','標準 2×','精細 3×'][quality];}
+function soundUI(){syncMix(); $('music').textContent='音楽　'+(AU.vol.bgm?'ON':'OFF');}
+$('music').onclick=()=>{wake();AU.setPlay(false);toggleMusic();};
+$('quality').onclick=()=>{setQuality(quality%3+1,false);};
+function qualityUI(){ $('auto').textContent='負荷に応じて解像度を下げる　'+(automatic?'ON':'OFF'); $('quality').textContent='描画　'+['','軽量 1×','標準 2×','精細 3×'][quality];}
 $('replayRail').onclick=()=>{Express.reset(S.rail);pause(false);};
 $('resume').onclick=()=>pause(false);
-function restart(training,switchEdition=false){
+function restart(training,switchEdition=false,title=false){
  const url=new URL(location.href);
+ url.searchParams.delete('title');
+ if(title){
+   url.searchParams.delete('play');
+   if(params.has('manual'))url.searchParams.set('title','1');
+   url.searchParams.delete('combat');
+ }else url.searchParams.set('play','1');
+ if(sim.hard||(classic&&params.get('level')==='rush'))url.searchParams.set('level','rush');else url.searchParams.delete('level');
  if(training)url.searchParams.set('practice',training);
  else url.searchParams.delete('practice');
  if(switchEdition){
@@ -517,11 +526,136 @@ $('plant').textContent=plant?'プラント練習をやり直す':'冷却プラ�
 $('plant').onclick=()=>restart('plant');
 $('restart').onclick=()=>restart(false);
 $('again').onclick=()=>restart(gate?'gate':plant?'plant':false);
+// Front-of-house input lives outside the original movement handlers.
+let atTitle=!practice&&!params.has('play')&&(!params.has('manual')||params.has('title'));
+let artTitle=null,titleEpoch=performance.now(),painted=-1e6;
+const budget=Timetable.budget();
+let automatic=true;
+try{
+ const opt=localStorage.getItem('night-street.last-train.quality.1');
+ if(['1','2','3'].includes(opt)){quality=Number(opt);automatic=false;}
+}catch(_){}
+const modeName=()=>classic?'CLASSIC':sim.hard?'RUSH':'STANDARD';
+function showMode(){
+ $('rule').textContent=modeName();$('rulePanel').textContent='07  /  '+modeName();
+ for(const k of ['rule','rulePanel'])$(k).classList.toggle('hard',sim.hard);
+ $('pb').textContent='BEST　 '+(sim.best?fmt(sim.best):'--:--.--');
+ $('trialGate').textContent=classic?'番人戦':sim.hard?'鴉羽戦・改':'鴉羽戦';
+ $('difficulty').hidden=classic;
+}
+function drawTitle(now,force=false){
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!force&&(still||now-painted<32))return;
+ painted=now;artTitle.paint(still?.28:(now-titleEpoch)*.001+.23);
+}
+function startRun(){
+ if(!atTitle)return;
+ atTitle=false;$('departure').hidden=true;artTitle=null;
+ releaseAll();padBlock=true;lastTap.at=0;
+ last=performance.now();acc=0;budget.reset();measureButtons();
+ wake();AU.setPlay(true);AU.scene(1);sfx('depart');
+}
+function difficulty(){
+ if(classic)return;
+ wake();AU.setPlay(false);Timetable.prepare(sim,!sim.hard);showMode();sfx('page');
+}
+$('difficulty').onclick=difficulty;
+$('go').onclick=startRun;
+$('trialPlant').onclick=()=>restart('plant');
+$('trialGate').onclick=()=>restart('gate');
+$('titleAudio').onclick=()=>{wake();AU.setPlay(false);toggleMusic();};
+$('home').onclick=$('return').onclick=()=>restart(false,false,true);
+addEventListener('keydown',e=>{
+ if(!atTitle)return;
+ if(e.code==='Tab')return;
+ const activate=e.code==='Enter'||e.code==='Space';
+ if(activate&&e.target.closest?.('#departure button')){e.stopImmediatePropagation();return}
+ if(e.code==='KeyD'||e.code==='KeyA'||e.code==='ArrowRight'||e.code==='ArrowLeft'){
+   startRun();return
+ }
+ if(activate||e.code==='KeyZ'||e.code==='KeyJ'){startRun();}
+ else if(e.code==='KeyM'&&!e.repeat)$('titleAudio').click();
+ else if(e.code==='KeyR'&&!e.repeat)difficulty();
+ else if(e.code==='Escape'){startRun();pause(true)}
+ else if(e.code==='KeyH'&&!e.repeat)setHero();
+ else if(e.ctrlKey||e.metaKey||e.altKey)return;
+ e.preventDefault();e.stopImmediatePropagation();
+},true);
+function syncMix(){
+ for(const key of ['bgm','se','rain']){
+   const el=$(key+'Level');
+   el.value=AU.vol[key];el.nextElementSibling.textContent=el.value;
+ }
+ $('titleAudio').textContent='♫  BGM　'+(AU.vol.bgm?'ON':'OFF');
+ if(rainSound.gain){
+   const a=rainSound.gain.gain,t=rainCtx.currentTime;
+   a.cancelScheduledValues(t);a.setTargetAtTime(AU.vol.rain/880,t,.06);
+ }
+}
+let lastMusic=AU.vol.bgm||46;
+function toggleMusic(){
+ if(AU.vol.bgm)lastMusic=AU.vol.bgm;
+ AU.setVol('bgm',AU.vol.bgm?0:lastMusic);soundUI();
+}
+for(const key of ['bgm','se','rain']){
+ const el=$(key+'Level');
+ el.oninput=()=>{wake();AU.setPlay(!paused);AU.setVol(key,Number(el.value));soundUI()};
+ el.onchange=()=>{if(key==='se')sfx('check')};
+}
+function setQuality(q,auto,remember=true){
+ automatic=auto;
+ if(q!==quality){quality=q;alloc()}
+ if(remember){
+   try{localStorage.setItem('night-street.last-train.quality.1',auto?'auto':String(q))}catch(_){}
+ }
+ qualityUI();info();budget.reset();
+}
+$('auto').onclick=()=>setQuality(automatic?quality:isTouch?2:3,!automatic);
+function adjustScene(){
+ const m=sim.cleared||sim.guard.dead?5:sim.duel&&sim.duel.mode!=='idle'?(sim.duel.phase===2?4:3):
+   sim.sector===1||sim.sector===3||sim.sky.on>=0?2:1;
+ if(AU)AU.scene(m)
+}
+function delta(steps){
+ return (steps<0?'−':steps>0?'+':'±')+(Math.abs(steps)/60).toFixed(2);
+}
+function routeDisplay(){
+ const h=sim.trip,l=h.legs.at(-1);
+ const active=l&&h.notice&&!practice&&!sim.sky.flashes&&sim.duel?.mode!=='wind'&&sim.sector!==4;
+ $('pace').hidden=!active;
+ if(active){
+   $('pace').textContent='0'+(l.id+1)+'  '+fmt(l.time)+(l.diff!==null?'   '+delta(l.diff):'');
+   $('pace').classList.toggle('behind',l.diff>0);
+ }
+}
+function ticket(){
+ const h=sim.trip;
+ $('passMode').textContent=modeName()+(practice?'　/　TRAINING':'　/　中央駅');
+ $('rank').textContent=h.rank||(h.hits===0?'✓':'07');
+ $('stampTitle').textContent=practice?(h.hits===0?'NO HIT':'CLEAR'):'RANK';
+ $('rank').closest('.stamp').classList.toggle('gold',h.rank?.startsWith('S')||h.hits===0);
+ $('legs').replaceChildren();
+ for(const leg of h.legs){
+   const row=document.createElement('div'),name=document.createElement('b'),diff=document.createElement('small');
+   name.textContent=sim.zones[leg.id];row.append(name,document.createTextNode(fmt(leg.time)));
+   if(leg.diff!==null){
+     diff.textContent=delta(leg.diff);
+     diff.classList.toggle('behind',leg.diff>0);row.append(diff)
+   }
+   $('legs').append(row)
+ }
+ if(!practice&&h.prev)$('best').textContent+='　'+delta(sim.clock-h.prev);
+ const badges=[h.hits===0?'ノーダメージ':'被弾 '+h.hits,'反射 '+h.parries,'空中ダッシュ '+h.air,'ダッシュ斬り '+h.fast];
+ if(!gate&&sim.sky.clear)badges.push('上層突破');
+ $('feats').textContent=badges.join('　 /　');
+ $('passHint').textContent=practice?'練習記録は本編のベストに含まれません':h.rank==='S+'?'全条件達成　/　ノーダメージ':h.rank==='S'?'S+ まで　ノーダメージ':'S 条件　60秒以内・12連撃破以上・ミスなし';
+}
+
 function hide(v){hiddenUI=v;document.body.classList.toggle('clean',v);}
 addEventListener('keydown',e=>{
- if(sim.cleared&&e.code==='Enter'){restart(gate?'gate':plant?'plant':false);return;}
+ if(sim.cleared&&e.code==='Enter'&&!e.target.closest?.('button')){restart(gate?'gate':plant?'plant':false);return;}
  if(e.code==='Escape'&&(!hud.panel||paused)){pause(!paused);e.stopImmediatePropagation();return;}
- if(e.code==='KeyM')setTimeout(soundUI,0);
+ if(e.code==='KeyM'&&!e.repeat){wake();AU.setPlay(!paused);toggleMusic();e.stopImmediatePropagation();return}
  if(e.code==='KeyU')hide(!hiddenUI);
  if(e.code==='KeyB'&&!e.repeat&&!hud.panel)toggleCostume();
  if(e.code==='KeyT'&&!e.repeat&&!hud.panel)toggleSpacing();
@@ -533,8 +667,8 @@ function paintHUD(){
  $('hud').style.visibility=hiddenUI&&!hud.panel?'hidden':'visible';
  if(!hiddenUI||hud.panel)hud.draw();
 }
-soundUI();qualityUI();setHero(/[?&]hero=white/.test(location.search)?'white':undefined);
-window.__game = {renderer,current,hide, pause, art, get sim() { return sim; }, get hero() { return A; }, hud, ACT, project, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, get view() { return [W, H, FS]; },
+showMode();soundUI();qualityUI();setHero(/[?&]hero=white/.test(location.search)?'white':undefined);
+window.__game = {get atTitle(){return atTitle},get opening(){return artTitle},renderer,current,hide, pause, art, get sim() { return sim; }, get hero() { return A; }, hud, ACT, project, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, get view() { return [W, H, FS]; },
   ticks(n){for(let i=0;i<n;i++)tick();},
   advance(inputs){for(const i of inputs){ext=i;tick();}ext=null;},
   paint(){update();draw();paintHUD();},
@@ -543,8 +677,19 @@ let last = performance.now(), acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);                          // 先に次のコマを予約する（途中で落ちても止まらない）
   if (!RT) { layout(); last = now; if (!RT) return; }   // 読みこみ時に枠の大きさが 0 だった場合は、ここで作り直す
+  if(atTitle){
+    last=now;drawTitle(now);
+    if(navigator.getGamepads&&Array.from(navigator.getGamepads()).some(g=>g&&[0,2,9].some(k=>g.buttons[k]?.pressed)))startRun();
+    return;
+  }
+  const dt=now-last;
   if(paused||sim.cleared){last=now;fpsT=now;fpsN=0;return;}
   acc += Math.min(0.1, (now - last) / 1000); last = now; let n = 0; while (acc >= 1 / 60 && n < 5) { tick(); acc -= 1 / 60; n++; }
+  if(automatic&&sim.started&&!hud.panel&&!sim.cleared){
+    const newQ=budget.sample(dt,quality);
+    if(newQ!==quality)setQuality(newQ,true,false);
+  }
+  if(!n&&!sim.cleared)return;
   update(); draw(); paintHUD();
   fpsN++; if (now - fpsT >= 500) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; info(); }
 }
@@ -552,5 +697,9 @@ document.body.classList.toggle('touch', isTouch);
 addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(frame);
 layout(); fxUI(); cam.x = clamp(sim.p.x + 60, W / 2 + 6, WORLD - W / 2 - 6);
+if(atTitle){
+  $('departure').hidden=false;
+  artTitle=Departure.build($('city'));drawTitle(titleEpoch,true);
+}
 if (!/[?&]manual/.test(location.search)) requestAnimationFrame(loop);
 })();

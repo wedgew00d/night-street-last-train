@@ -29,6 +29,13 @@ function build(ctx) {
   const room = (dest, gain) => { const cv = ctx.createConvolver(); cv.buffer = ir; const ret = ctx.createGain(); ret.gain.value = gain; cv.connect(ret); ret.connect(dest); return cv; };
   g.bgmWet = room(g.bgm, 0.5); g.seWet = room(g.se, 0.35);
   const r2 = rng(11); g.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); { const d = g.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = r2() * 2 - 1; }
+  g.score=ctx.createGain();g.score.gain.value=1;g.score.connect(g.bgm);
+  g.drive.disconnect();g.drive.connect(g.score);
+  g.calm.disconnect();g.calm.connect(g.score);
+  // New stems share the same beat clock. No abrupt track restart at the gate.
+  for(const key of ['chase','duel','flare']){
+    g[key]=ctx.createGain();g[key].gain.value=0;g[key].connect(g.score);
+  }
   return g;
 }
 
@@ -50,6 +57,12 @@ function nz(g, dest, ftype, f0, f1, t, dur, vol, q, atk, wet) {
 function sfx(g, e, t) {
   const d = g.se, w = g.seWet, O = (type, f0, f1, dur, vol, dly, atk, wet) => osc(g, d, type, f0, f1, t + (dly || 0), dur, vol, atk, wet ? w : null), N = (ft, f0, f1, dur, vol, q, dly, atk, wet) => nz(g, d, ft, f0, f1, t + (dly || 0), dur, vol, q, atk, wet ? w : null);
   switch (e.t) {
+    case 'depart':
+      [587.33,880,1174.66].forEach((f,i)=>O('sine',f,f,.35,.092,i*.064,.006,true));break;
+    case 'fracture':
+      N('highpass',4800,2000,.22,.16,1.2);
+      for(let j=0;j<4;j++)O('sine',1590+j*394,860+j*354,.27,.054,j*.027,.002,true);
+      break;
     case 'chirp':
       O('triangle',1190,387,.118,.08);O('sine',900,240,.14,.08,.04);break;
     case 'coil':
@@ -153,13 +166,73 @@ function pluck(g, dest, t, dur, midi, vol, cut, wet) {          // saw through a
   [-5, 5].forEach(ct => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = ct; o.connect(f); o.start(t); o.stop(t + dur + 0.02); });
   f.connect(a); a.connect(dest); if (wet) a.connect(g.bgmWet);
 }
-function musicStep(g, s, t) {                                  // s: step counted from the start of the piece
+function scoreMode(g,mode,t){
+  if(g.mode===mode)return;
+  g.mode=mode;
+  const play=mode>0,duel=mode===3||mode===4;
+  for(const [key,vol] of Object.entries({
+    calm:mode===5?.35:duel?.32:1,drive:play&&mode!==5?(duel?.51:1):0,
+    chase:mode===2?.87:0,duel:duel?1:0,flare:mode===4?.95:0
+  }))g[key].gain.setTargetAtTime(vol,t,.108);
+}
+// The music makes room for the lock-on, return and impact.
+function duck(g,id,t){
+  if(!['coil','lock','lift','tune','parry','collapse','molt'].includes(id))return;
+  const a=g.score.gain;
+  a.cancelScheduledValues(t);a.setTargetAtTime(id==='collapse'?.19:.46,t,.012);
+  a.setTargetAtTime(1,t+(id==='collapse'?.46:.12),.13);
+}
+function stems(g,s,t,ci,st,ch,mode){
+  if(!mode||mode===5)return;
+  const beat=(s>>4)&7,off=st%4;
+  // A high train bell above a muted, syncopated guitar figure.
+  if(mode===2){
+    if([0,3,6,8,11,14].includes(st)){
+     const n=ch[st===6||st===14?2:0];
+     pluck(g,g.chase,t,S16*1.5,n,.115,1370);
+     const f=mtof(n+12);
+     osc(g,g.chase,'sine',f,f,t,.32,.13,.002);
+    }
+    if(st%4===2)nz(g,g.chase,'highpass',6500,4300,t,.082,.135,1);
+    return;
+  }
+  if(mode<3)return;
+  const d=g.duel,root=BASS[ci];
+  if([0,3,6,8,10,13,15].includes(st)){
+   pluck(g,d,t,S16*.98,root+(st===6||st===13?12:0),.20,1160);
+   pluck(g,d,t,S16*.75,root+7,.07,1770);
+  }
+  if([0,6,8,14].includes(st)){
+    osc(g,d,'sine',185,87,t,.145,.57,.002);nz(g,d,'bandpass',1450,710,t,.025,.27,.72);
+  }
+  if(st===4||st===12){
+    nz(g,d,'bandpass',2150,860,t,.19,.43,.8);
+    osc(g,d,'triangle',234,138,t,.11,.24);
+  }
+  if(off===2)nz(g,d,'highpass',5700,3800,t,.055,.18,1);
+  // The same opening three notes recur one octave higher as the wings open.
+  const line=[[0,2,4],[6,1,2],[8,0,4],[13,1,3]];
+  for(const [pos,degree,len] of line)if(st===pos){
+    const midi=ch[beat%2?2-degree:degree]+12;
+    pluck(g,d,t,S16*len,midi,.106,2580);
+    osc(g,d,'triangle',mtof(midi+12),mtof(midi+12),t,S16*len,.074,.015);
+  }
+  if(mode===4){
+    const n=ch[[0,1,2,1][st%4]]+12;
+    pluck(g,g.flare,t,S16*.86,n,.077,3000);
+    if(st%4===0)osc(g,g.flare,'sine',mtof(n+12),mtof(n+12),t,.28,.094,.006);
+    nz(g,g.flare,'highpass',7300,6100,t,.038,st%2?.065:.115,.72);
+  }
+}
+function musicStep(g, s, t, mode=g.mode) {                                  // s: step counted from the start of the piece
   const bar = Math.floor(s / 16) % LOOP_BARS, st = s % 16, ci = (bar >> 1) % 8, ch = CH[ci], full = bar >= 16;
+  stems(g,s,t,ci,st,ch,mode);
   if (st === 0 && bar % 2 === 0) { organ(g, t, 32 * S16, ch[0] - 12 < 45 ? ch[0] : ch[0] - 12, 0.075); organ(g, t, 32 * S16, ch[1], 0.06); organ(g, t, 32 * S16, ch[2], 0.06); }
   if (st % 2 === 0) {                                          // high figure in 8ths; it comes and goes over the 32 bars
     const swell = 0.55 + 0.45 * Math.sin((bar * 16 + st) / (LOOP_BARS * 16) * Math.PI * 2 - 1.2), n = ch[FIG[st / 2]] + 24;
     osc(g, g.calm, 'sine', mtof(n), mtof(n), t, 0.22, 0.085 * swell, 0.006, g.bgmWet); osc(g, g.calm, 'triangle', mtof(n - 12), mtof(n - 12), t, 0.16, 0.03 * swell, 0.006);
   }
+  if(mode===0||mode===5)return;
   if (BASS_ON[st]) pluck(g, g.drive, t, S16 * 0.92, BASS[ci] + (st === 7 || st === 15 ? 12 : 0), 0.2, 1100);
   // drums: a short kick that starts at 150 Hz, noise snare, noise hats. Kept behind the bass and the effects
   const kick = st === 0 || st === 10 || (full && st === 7 && bar % 2 === 1), snare = full ? (st === 4 || st === 12 || (bar === LOOP_BARS - 1 && st > 12)) : st === 12 && bar % 4 === 3;
@@ -168,32 +241,33 @@ function musicStep(g, s, t) {                                  // s: step counte
   if (st % 2 === 0 || full) nz(g, g.drive, 'highpass', 7200, 7200, t, st === 14 ? 0.11 : 0.035, (st % 4 === 2 ? 0.1 : 0.055) * (st % 2 ? 0.6 : 1), 0.7);
   if (full) for (const [at, len, m] of LEAD[bar - 16]) if (at === st) pluck(g, g.drive, t, len * S16 * 0.94, m, 0.085, 3200, true);
 }
-function music(g, t0, t1) { for (let s = Math.max(0, Math.ceil(t0 / S16 - 1e-6)); s * S16 < t1; s++) musicStep(g, s, s * S16); }   // for offline rendering: the piece starts at time 0
+function music(g, t0, t1, at) { for (let s = Math.max(0, Math.ceil(t0 / S16 - 1e-6)); s * S16 < t1; s++) musicStep(g, s, s * S16,at?at(s*S16):g.mode); }   // for offline rendering: the piece starts at time 0
 
 // ---- the live player ----
-const A = { g: null, vol: { bgm: 0, se: 60 }, step: 0, tNext: 0, timer: null, last: {}, play: false };
-try { const v = JSON.parse(localStorage.getItem('night-street.last-train.vol') || 'null'); if (v && isFinite(v.bgm) && isFinite(v.se)) A.vol = { bgm: Math.max(0, Math.min(100, v.bgm)), se: Math.max(0, Math.min(100, v.se)) }; } catch (_) {}
+const A = { g: null, vol: { bgm: 46, se: 60, rain: 44 }, step: 0, tNext: 0, timer: null, last: {}, play: false };
+try { const v = JSON.parse(localStorage.getItem('night-street.last-train.vol') || 'null'); if (v && isFinite(v.bgm) && isFinite(v.se)) A.vol = { bgm: Math.max(0, Math.min(100, v.bgm)), se: Math.max(0, Math.min(100, v.se)), rain: Math.max(0,Math.min(100,Number.isFinite(v.rain)?v.rain:44)) }; } catch (_) {}
 function applyVol() { if (!A.g) return; const t = A.g.ctx.currentTime; A.g.bgm.gain.setTargetAtTime(LEVEL.bgm * A.vol.bgm / 50, t, 0.03); A.g.se.gain.setTargetAtTime(LEVEL.se * A.vol.se / 60, t, 0.03); }
 function tick() {
   const g = A.g; if (!g || g.ctx.state !== 'running') return;
   const now = g.ctx.currentTime; if (A.tNext < now) { A.step += Math.ceil((now - A.tNext) / S16); A.tNext = now + 0.05; }   // fell behind (tab was hidden): skip ahead, never bunch up
-  while (A.tNext < now + 1.0) { musicStep(g, A.step, A.tNext); A.step++; A.tNext += S16; }
+  while (A.tNext < now + .23) { if(A.vol.bgm>0)musicStep(g, A.step, A.tNext); A.step++; A.tNext += S16; }
 }
 const Api = {
-  build, sfx, music, S16, LEVEL,
+  build, sfx, music, S16, LEVEL,scoreMode,duck,
+  scene(mode){A.mode=mode;if(A.g)scoreMode(A.g,A.play?mode:0,A.g.ctx.currentTime);},
   get vol() { return A.vol; }, get ready() { return !!A.g; },
   start() {
     if (A.g) { if (A.g.ctx.state === 'suspended') A.g.ctx.resume(); return; }
-    try { const ctx = new (G.AudioContext || G.webkitAudioContext)(); A.g = build(ctx); applyVol(); A.step = 0; A.tNext = ctx.currentTime + 0.1; tick(); A.timer = setInterval(tick, 200); } catch (_) { A.g = null; }
+    try { const ctx = new (G.AudioContext || G.webkitAudioContext)(); A.g = build(ctx); applyVol(); scoreMode(A.g,A.play?(A.mode||1):0,ctx.currentTime); A.step = 0; A.tNext = ctx.currentTime + 0.1; tick(); A.timer = setInterval(tick, 70); } catch (_) { A.g = null; }
   },
   setVol(kind, v) { A.vol[kind] = Math.max(0, Math.min(100, +v || 0)); applyVol(); try { localStorage.setItem('night-street.last-train.vol', JSON.stringify(A.vol)); } catch (_) {} },
-  setPlay(on) { A.play = on; if (A.g) A.g.drive.gain.setTargetAtTime(on ? 1 : 0, A.g.ctx.currentTime, on ? 0.12 : 0.35); },   // menus: only the pad and the high figure stay
+  setPlay(on) { A.play = on; if (A.g) scoreMode(A.g,on?(A.mode??1):0,A.g.ctx.currentTime); },   // menus: only the pad and the high figure stay
   hidden(h) { if (!A.g) return; if (h) A.g.ctx.suspend(); else A.g.ctx.resume(); },
   rail(s,x,paused) { if(A.g&&A.g.ctx.state==="running")G.Express.sound(A.g,s,x,paused); },
   event(e) {
     const g = A.g; if (!g || g.ctx.state !== 'running' || A.vol.se <= 0) return;
     const now = g.ctx.currentTime, gap = GAP[e.t] || 0.02; if (now - (A.last[e.t] || -1) < gap) return; A.last[e.t] = now;
-    sfx(g, e, now + 0.004);
+    duck(g,e.t,now);sfx(g, e, now + 0.004);
   },
 };
 G.ZankoAudio = Api;
