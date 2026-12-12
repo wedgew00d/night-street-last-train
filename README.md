@@ -1,8 +1,22 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.4.0　2026-12-12　ローカル試遊版
+v0.4.0　2026-12-12　ブラウザ用横スクロールアクション
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
+
+![BAR 前のネオンと濡れた路面](comparison/frames/bpc55.webp)
+
+**遊ぶには** GitHub の Code → Download ZIP で取得し、展開したフォルダの `index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+
+## バージョンと資料
+
+| 版 | 位置づけ | 固定したソース |
+|---|---|---|
+| 元の NIGHT STREET v0.2.9 | キーマウ・タッチの基準と、光が当たる壁の表現 | [元プロジェクト df745b1](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) |
+| LAST TRAIN v0.3.0 | ダッシュとセイバーで走り抜けるコース | [3ab5b90](https://github.com/wedgew00d/night-street-last-train/tree/3ab5b9026792181d95aff6fdb1b707c3712f962d) |
+| LAST TRAIN v0.4.0 | コースを固定して描画を改訂 | [e121b22](https://github.com/wedgew00d/night-street-last-train/tree/e121b22241d0139190ad5eadb8938662af6a0112) |
+
+[制作ノート](NOTES.md) ・ [v0.3.0 時点の設計記録](history/v030.md) ・ [ゲーム本体の変更差分](https://github.com/wedgew00d/night-street-last-train/compare/3ab5b9026792181d95aff6fdb1b707c3712f962d...e121b22241d0139190ad5eadb8938662af6a0112)
 
 ## v0.4.0 の変更点
 
@@ -10,7 +24,7 @@ v0.3.0 のステージ、判定、敵配置、操作、アニメーションを�
 
 - 最初の BAR ではネオンの取付金具と雨染み、駅に向かう道では高架の向こうの観覧車、冷却プラントでは排気ファンの光の回転が見どころです。
 - Esc または右上の一時停止を開き、「描画」を押すたびに精細 3×、軽量 1×、標準 2×の順に切り替わります。PC の初期値は精細、タッチは標準です。動作が重いときは軽量を試してください。設定は再読み込みで初期値に戻ります。
-- ZIP 直下の Night-Street-Last-Train-v040.html が単体のゲームです。Night-Street-Compare-v040.html は実際の描画結果を指やマウスで見比べる比較用ファイルです。どちらもそのファイルだけで開けます。
+- 初回配布 ZIP には単体のゲームと比較ビューアが同梱されています。このリポジトリでは両方を下記のコマンドで生成できます。
 
 ## 起動と操作
 
@@ -36,7 +50,7 @@ v0.3.0 のステージ、判定、敵配置、操作、アニメーションを�
 
 ## 元版から v0.3.0 までの変更
 
-基準は [wedgew00d/night-street v0.2.9](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) です。元版を変更せず別フォルダに作成しました。公開作業はしていません。描画ライブラリ three.js r128 と通信ポートレート4枚は元版の同梱物を継承しています。
+基準は [wedgew00d/night-street v0.2.9](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) です。元版を変更せず別フォルダに作成しました。元版へのコミットや Pages の設定変更は行っていません。描画ライブラリ three.js r128 と通信ポートレート4枚は元版の同梱物を継承しています。
 
 - 元版から js/sim.js と js/hero.js をそのまま使用。js/main.js 内の入力処理も同一です。初期位置、BAR 前の制御盤、補給機、張り紙を引き継ぎ、その先をアクション用に再設計しました。元版の自由散策用の全オブジェクトや台詞は引き継いでいません。
 - 変更対象は舞台、敵の構成と耐久、光、蒸気、UI、演出、ステージ進行。操作の体感は端末のフレーム時間にも依存します。
@@ -44,13 +58,27 @@ v0.3.0 のステージ、判定、敵配置、操作、アニメーションを�
 
 ## ビルドとテスト
 
-展開した source ディレクトリ内で実行します。単体化は Python 3 標準ライブラリだけで動きます。ゲームの起動に Node.js や Python は要りません。
+リポジトリのルートで実行します。初回配布 ZIP の場合は source ディレクトリで実行します。比較用のソースとテストは今回リポジトリに追加したものです。単体化は Python 3 標準ライブラリだけで動きます。ゲームの起動に Node.js や Python は要りません。
 
 ```sh
 python3 tools/build.py
+python3 tools/build_compare.py
+```
+
+前者は単体ゲーム、後者は撮影済み6場面のスライド比較を生成します。比較用テンプレートはビルド前の状態では動作しません。
+
+| v0.3.0 | v0.4.0 |
+|---|---|
+| ![旧版の高架](comparison/frames/apc72.webp) | ![新版の高架](comparison/frames/bpc72.webp) |
+| ![旧版の冷却塔](comparison/frames/apc951.webp) | ![新版の冷却塔](comparison/frames/bpc951.webp) |
+
+### 自動テスト
+
+```sh
 node test/play.cjs
 python3 test/browser.py Night-Street-Last-Train-v040.html
 python3 test/render.py Night-Street-Last-Train-v040.html
+python3 test/compare.py Night-Street-Compare-v040.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。実行ファイルを自動検出できなければ環境変数 BROWSER に絶対パスを指定します。元版の入力処理との直接比較は node test/play.cjs の末尾に元版ディレクトリを指定します。

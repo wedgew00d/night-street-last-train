@@ -1,0 +1,7 @@
+/Night-Street-Last-Train-v*.html
+/Night-Street-Compare-v*.html
+/dist/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
