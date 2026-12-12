@@ -139,7 +139,7 @@ function clock(Y,floor){
 // One premultiplied triangle batch for the actor's wake, contact flashes and saber.
 // The same mesh participates in the planar reflection. No extra screen-space render target.
 function build(T,S,Y){
- const vfx=clock(Y,S.level.floor);
+ const vfx=clock(Y,S.level.floor),echo=G.DashEcho.build(T);
  const capacity=16384,xy=new Float32Array(capacity*3),tint=new Float32Array(capacity*4),
        shape=new Float32Array(capacity*4),idx=new Uint16Array(capacity*3);
  const geo=new T.BufferGeometry();
@@ -149,7 +149,7 @@ function build(T,S,Y){
  geo.setIndex(new T.BufferAttribute(idx,1).setUsage(T.DynamicDrawUsage));
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,
   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
-  uniforms:{uFoot:{value:new T.Vector2()}},
+  uniforms:{tEcho:echo.planes,uEchoStep:echo.texel,uFoot:{value:new T.Vector2()}},
   vertexShader:`
    attribute vec4 aTint,aProfile;
    varying vec4 tone,pr;varying vec2 world;
@@ -160,11 +160,17 @@ function build(T,S,Y){
   fragmentShader:`
    varying vec4 tone,pr;varying vec2 world;
    uniform vec2 uFoot;
+   ${G.DashEcho.glsl}
    float sat(float v){return clamp(v,0.,1.);}
    void main(){
     float u=pr.x,v=pr.y,k=pr.z, s=pr.w;
     float a=tone.a;
     vec3 c=tone.rgb;
+    if(k>4.5){
+      vec4 ghost=echoInk(pr.xy,k-5.,s,c,a);
+      if(ghost.a<.004)discard;
+      gl_FragColor=ghost;return;
+    }
     if(k>1.5){
       // Profile in blade coordinates. The bright cutting edge does not share the inner falloff.
       float t=abs(v);
@@ -589,17 +595,32 @@ function build(T,S,Y){
     }finally{R.parts=parts;}
  }
  function dispatch(e,p,A){
+   if(e.t==='respawn'||e.t==='die'||e.t==='hurt')echo.reset();
    const own=vfx.event(e,p),start=G.Hero.R.parts.length;
    G.Hero.fxEvent(e,A);
    if(own)for(let n=start;n<G.Hero.R.parts.length;n++)vfx.custom.set(G.Hero.R.parts[n],e.t==='charged'?'stroke':['hit','cut','kill'].includes(e.t)?'impact':'rush');
  }
  const lens=new T.Vector4();
- function draw(A,p,fx){
+ function stamp(x,y,k,rgb,gain,face,release){
+   if(!safe(4))return;
+   const z=-.13-k*.035,u=face*(1+release/9);
+   // World-anchored, behind the opaque actor, including in the wet reflection.
+   // One half pixel shifts the texel centres to match the hero mesh.
+   const L=x-31.5,R=x+32.5,top=Y-y+41.5,bottom=top-48;
+   vertex(L,top,z,rgb,gain,0,0,5+k,u);
+   vertex(L,bottom,z,rgb,gain,0,1,5+k,u);
+   vertex(R,top,z,rgb,gain,1,0,5+k,u);
+   vertex(R,bottom,z,rgb,gain,1,1,5+k,u);quad();
+ }
+ function draw(A,p,fx,fine=false){
    v=i=0;
    lens.set(0,0,0,0);
    mat.uniforms.uFoot.value.set(p.x,Y-p.y);
 
-   if(fx('rush'))wake();
+   const ghosts=fx('rush')&&fx('echo');
+   echo.samples.length=0;
+   if(ghosts)echo.draw(p,A,fine,stamp);
+   else if(fx('rush'))wake();
    if(fx('stroke')){
      charge(p);
      for(const a of A.arcs)blade(a,a.reach*.27);
@@ -607,6 +628,13 @@ function build(T,S,Y){
    for(const o of vfx.waves){
      const contact=['hit','kill','cut'].includes(o.type),charged=o.type==='release'||o.type==='ready';
      if(!fx(contact?'impact':charged?'stroke':'rush'))continue;
+     if(ghosts&&(o.type==='dash'||o.type==='airdash')){
+       // A short pulse at push-off only, with no travelling streak.
+       const a=clamp(1-(o.t-1)/6)**2;
+       const ground=o.type==='dash';
+       flare(o.x,o.y-(ground?8.9:0),-1,ground?10:6,ground?2.4:7,icy,a*.82);
+       continue;
+     }
      impact(o);
      if(fx('lens')&&(contact||o.type==='release')&&o.t<=11){
        const u=(o.t-1)/11;
@@ -615,9 +643,9 @@ function build(T,S,Y){
    }
    debris(fx);
    if(fx('extra')){
-     if(fx('rush'))streamAccents();
+     if(fx('rush')&&!ghosts)streamAccents();
      if(fx('stroke'))for(const a of A.arcs)edgeAccents(a);
-     for(const o of vfx.waves)waveAccents(o,fx);
+     for(const o of vfx.waves)if(!ghosts||(o.type!=='dash'&&o.type!=='airdash'))waveAccents(o,fx);
    }
    mesh.visible=v>0;
    geo.setDrawRange(0,i);
@@ -627,7 +655,7 @@ function build(T,S,Y){
    geo.index.updateRange.count=i;geo.index.needsUpdate=i>0;
    vfx.triangles=i/3;vfx.vertices=v;
  }
- return {sprite,step:vfx.step,dispatch,draw,state:vfx,lens,mesh};
+ return {sprite,step(p,A){vfx.step(p,A);echo.step(p,A);},dispatch,draw,state:vfx,lens,mesh,echo};
 }
 G.Current={build,clock};
 })(globalThis);

@@ -1,7 +1,7 @@
 // Exercise the actual high-resolution CPU paint and the unchanged combat trace.
 const assert=require('node:assert/strict'),path=require('node:path');
 const T=require('../lib/three.min.js');
-for(const m of ['level','sim','run','hero','current','costume']) require('../js/'+m+'.js');
+for(const m of ['level','sim','run','hero','costume','echo','current']) require('../js/'+m+'.js');
 const route=JSON.parse(require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'play.cjs'),'--trace'],{encoding:'utf8'}).trim().split('\n').at(-1));
 function replay(look,inputs,clear){
   const game=TrainRun.create(),p=game.p,actor=Hero.mkActor(1,0),u={};

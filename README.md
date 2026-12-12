@@ -1,31 +1,32 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.7.1　2026-12-13　ローカル試遊版
+v0.7.2　2026-12-13　ローカル試遊版
 
 公開中の v0.6.0　[PC・通常ブラウザ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
 
-![高架下で最終列車と並走する主人公](comparison/frames/bmob616.webp)
+![旧ドット版の主人公と4体の残像](comparison/frames/bdash24.webp)
 
-**v0.7.1 で遊ぶには** 単体の `Night-Street-Last-Train-v071.html` または ZIP 内の `source/index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+**v0.7.2 で遊ぶには** 単体の `Night-Street-Last-Train-v072.html` または ZIP 内の `source/index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
 
 ## 主人公と演出を見比べる
 
 | 変更するもの | PC | ポーズ画面 | 選択肢 |
 |---|---|---|---|
 | キャラの描画 | B | キャラ描画 | 精細 v0.7 ／ ドット v0.6 |
-| アクションの演出 | V | アクション演出 | v0.6 ／ 旧版 v0.5 |
-| 斬撃の外周、後流、飛沫、命中の光片 | N | 追加エフェクト | ON ／ OFF |
+| ダッシュの表現 | G | ダッシュ | 残像 ／ 光跡 |
+| アクションの演出 | V | アクション演出 | 精細 v0.6+ ／ ドット v0.5 |
+| 斬撃の外周、飛沫、命中の光片など | N | 追加エフェクト | ON ／ OFF |
 | 操作するキャラ | H | 操作キャラ | 主人公 ／ フードの男 |
 
-初期設定は精細キャラで追加エフェクト ON。主人公で B を押してから H で切り替えると、女性は旧ドット版、フードの男は精細版で遊べます。女性の旧ドット版にも追加エフェクトが乗ります。キャラの見た目と演出を別々に選べます。
+初めて遊ぶときは女性が旧ドット版、フードの男が精細版です。ダッシュには新しい残像が付きます。女性で B を押すと目元を髪で隠した精細版になります。H でキャラを切り替えても、2人の描画設定は別々に保たれます。
 
-B はキャラ別、V と N と演出の個別4項目は共通で保存します。以前と同じ場所で起動し、v0.7.0 の共通設定がある場合は両キャラの初期値として読みます。端末、URL、ファイルの場所を変えると設定が引き継がれないことがあります。操作キャラそのものは保存しません。
+B はキャラ別、G・V・N と演出の個別4項目は共通で保存します。保存済みの設定を優先し、以前の共通設定も読み込みます。端末、URL、ファイルの場所を変えると設定が引き継がれないことがあります。操作キャラそのものは保存しません。
 
 ## 試し方
 
-1. 最初は右へダッシュしながら斬ってください。振り終わりが路面に届くと光の弧が曲がり、そこから水が跳ねます。敵に当たると、ヒットストップ中にも火花と破片が飛びます。
+1. 最初は右にダッシュして、少し走ったらジャンプ。ポニーテールと踏み切った脚の形まで残ります。着地後は右へダッシュしながら斬ってください。振り終わりが路面に届くと光の弧が曲がり、そこから水が跳ねます。敵に当たると、ヒットストップ中にも火花と破片が飛びます。
 2. 左クリックか「斬」を約0.75秒押し、輪が集まったら離すと溜め斬りです。ジャンプ中に斬ると縦に大きく振ります。H キーかポーズ画面でフードの男に替えると、ダッシュ斬りが直線の突きになります。
 3. 最初のチェックポイントを越えて高架に入ると、後方から4両編成の最終列車が接近します。高架内のポーズ画面で「列車をもう一度」を選ぶと、プレイヤーや敵の状態を保って列車を再通過させられます。
 
@@ -33,12 +34,12 @@ B はキャラ別、V と N と演出の個別4項目は共通で保存します
 
 ### 演出を見比べる
 
-- N キーかポーズ画面の「追加エフェクト」で今回の追加分だけを切り替えます。足元から飛び散る水、ダッシュ後方の帯、斬撃の外周と細かな光片、命中の火花を見比べてください。V で旧版を選んでいる間は追加分も休止します。
-- PC は V キー、タッチは右上の一時停止 → 「アクション演出」で v0.5 相当と v0.6 を切り替え、ゲームに戻ります。照明や最終列車を維持したまま同じコースで比較できます。P は演出全体の切り替えです。
-- v0.6 では「セイバーの軌跡・溜め」「ダッシュの後流・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に切り替えられます。屈折は命中、撃破、溜め解放に付随する効果です。
-- 画質は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンを押して軽量 1×を選べます。画質は再読み込みで初期値に戻ります。
-- 旧版 v0.5 も引き続き選べます。選択した版と v0.6 の4項目は保存可能なブラウザで次回も維持します。旧版に切り替えても v0.6 の設定は失われません。
-- `Night-Street-Compare-v071.html` で同じ6場面を比較できます。左上の版番号を押すと、前回の精細版 v0.7.0 とドット版 v0.6.0 を切り替えます。右は今回の v0.7.1。並列では横顔と走りを3倍に、攻撃は外周が収まる倍率に調整。画面をドラッグすると左右を重ねて比較できます。
+- G かポーズ画面の「ダッシュ」で残像と前回の光跡を切り替えます。斬撃はそのままです。V で旧ドット演出を選んでいる間や「ダッシュ演出・水しぶき」を切っている間は G の選択は休止します。
+- N か「追加エフェクト」で斬撃の外周、光片、命中の火花などを切り替えます。光跡モードではダッシュ後方の帯も対象です。残像の数や色は N では変化しません。
+- PC は V、タッチは右上の一時停止から「アクション演出」で精細と旧ドットの演出を切り替えます。P は演出全体の切り替えです。
+- 精細演出では「セイバーの軌跡・溜め」「ダッシュ演出・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に設定できます。V で旧版を選んでもこれらの選択は記憶されます。
+- 描画解像度は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンで軽量 1× を選べます。この解像度は再読み込みで初期値に戻ります。
+- `Night-Street-Compare-v072.html` は同じ入力で撮った6場面を比較するビューアです。「横顔」「走り」は調整した精細版を前回の顔や旧ドットと比較。「地上」「空中」「突き」「高架線」は残像を光跡や旧ドット演出と比較できます。左上のボタンで比較対象を変えます。画像をドラッグすると同じ位置を重ねて見られます。
 
 ## バージョンと資料
 
@@ -52,7 +53,8 @@ B はキャラ別、V と N と演出の個別4項目は共通で保存します
 | [LAST TRAIN v0.5.0](history/v050.md) | 最終列車、橋脚の影、動く光と反射、走行音、検証方法 |
 | [LAST TRAIN v0.6.0](history/v060.md) | 斬撃と溜め、ダッシュの後流、火花、局所的な屈折、描画負荷の検証 |
 | [LAST TRAIN v0.7.0](history/v070.md) | キャラの材質、髪と裾、手元の描写、旧版との比較 |
-| [LAST TRAIN v0.7.1](NOTES.md) | 女性の横顔と上着、攻撃とダッシュの周辺描写、キャラ別の設定保存 |
+| [LAST TRAIN v0.7.1](history/v071.md) | 女性の横顔と上着、攻撃とダッシュの周辺描写、キャラ別の設定保存 |
+| [LAST TRAIN v0.7.2](NOTES.md) | 旧ドットの初期設定、前髪と目元、ポーズを残すダッシュ |
 
 ## 起動と操作
 
@@ -94,22 +96,23 @@ python3 tools/build_compare.py
 node test/play.cjs
 node test/rail.cjs
 node test/action.cjs
+node test/echo.cjs
 node test/costume.cjs
-python3 test/modes.py Night-Street-Last-Train-v071.html
-python3 test/preferences.py Night-Street-Last-Train-v071.html
-python3 test/action.py Night-Street-Last-Train-v071.html
-python3 test/browser.py Night-Street-Last-Train-v071.html
-python3 test/render.py Night-Street-Last-Train-v071.html
-python3 test/passage.py Night-Street-Last-Train-v071.html
-python3 test/compare.py Night-Street-Compare-v071.html
+python3 test/modes.py Night-Street-Last-Train-v072.html
+python3 test/preferences.py Night-Street-Last-Train-v072.html
+python3 test/action.py Night-Street-Last-Train-v072.html
+python3 test/browser.py Night-Street-Last-Train-v072.html
+python3 test/render.py Night-Street-Last-Train-v072.html
+python3 test/passage.py Night-Street-Last-Train-v072.html
+python3 test/compare.py Night-Street-Compare-v072.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-比較画像を再撮影するときは、別途 v0.7.0 の単体 HTML と [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を用意します。次の例は旧ドット表示とフードの男の互換性を調べたあと、比較用の画像を更新します。
+比較画像の再撮影には前回の v0.7.1、任意の互換性テストにはさらに [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を使います。
 
 ```sh
-python3 test/modes.py Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v070.html
-python3 tools/capture.py ../Night-Street-Last-Train-v070.html Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v060.html
+python3 test/modes.py Night-Street-Last-Train-v072.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v071.html
+python3 tools/capture.py ../Night-Street-Last-Train-v071.html Night-Street-Last-Train-v072.html
 python3 tools/build_compare.py
 ```

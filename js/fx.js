@@ -99,9 +99,9 @@ function build(THREE, S, Hero) {
             vec3 blade=energy(actor);
             if(blade.b>0.){gl_FragColor=vec4(blade,1.);return;}
           }
-          // Shift samples off exact nearest-filter boundaries at 3x (lash and lip are 1 texel).
+          // Shift samples off exact nearest-filter boundaries at 3x (locks and lip are 1 texel).
           vec2 coord=(actor+vec2(32.,56.))/vec2(64.,64.)+vec2(uAlign);
-          // At lower resolutions a one-texel lash can otherwise vanish when
+          // At lower resolutions a one-texel strand can otherwise vanish when
           // the head moves a third of a unit. Lock the sampling phase locally.
           if(uAlign>0. && uRes.y<500.){
             vec2 rel=actor-uPortrait;

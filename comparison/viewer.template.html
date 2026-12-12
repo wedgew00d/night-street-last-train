@@ -59,11 +59,11 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(max-width:360px){#full{display:none}.modes button,#zoom{padding:6px 5px;font-size:11px}}
 </style>
 <main>
-<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">CHARACTER + FX　/　v0.7.1</div></header>
+<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">AFTERIMAGE　/　v0.7.2</div></header>
 <nav id="tabs" aria-label="場面を選択"></nav>
 <div id="viewport" role="slider" tabindex="0" aria-label="左右の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
  <img id="right" alt="今回版"><div id="before"><img id="left" alt="比較対象"></div>
- <button id="old" title="前回の精細版と旧ドット版を切り替え"></button><span id="fresh">v0.7.1</span>
+ <button id="old" title="前回の精細版と旧ドット版を切り替え"></button><span id="fresh">v0.7.2</span>
  <span id="handle"><i><svg width="22" height="18" viewBox="0 0 22 18"><path stroke="currentColor" stroke-width="1.8" fill="none" d="m8 5-4 4 4 4m6-8 4 4-4 4"/></svg></i></span>
 </div>
 <footer>
@@ -74,7 +74,7 @@ footer{padding:14px 0 0;align-items:flex-start}
   <button id="full" aria-label="全画面" title="全画面・ダブルタップで戻る"><svg width="16" height="16" viewBox="0 0 16 16"><path stroke="currentColor" stroke-width="1.65" fill="none" d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg></button>
  </div>
 </footer>
-<p class="hint">左上の版番号で前回と旧ドット版を切り替えます。画像をドラッグすると同じ場所を重ねて比較できます。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
+<p class="hint">左上を押すと比較対象が切り替わります。画像をドラッグすると同じ場所を重ねて比較できます。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
 </main>
 <script>
 const byId=id=>document.getElementById(id);
@@ -107,12 +107,15 @@ function seek(where,two=false){
 let classic=false,selected=0;
 const refBtn=byId('old');
 function reference(){
- const row=scenes[selected],label=classic?'v0.6.0':'v0.7.0';
+ const row=scenes[selected],portrait=selected<2;
+ const options=portrait?['精細 0.7.1','旧ドット']:['光跡','旧ドット演出'];
+ const label=options[+classic];
  byId('left').src=sources[row[classic?5:3]];
- byId('left').alt=(classic?'旧ドット版':'前回の精細版')+' '+row[1];
- refBtn.textContent=label+(classic?' ドット':' 精細');
- refBtn.setAttribute('aria-label',refBtn.textContent+' を表示中。'+(classic?'前回の精細版':'旧ドット版')+'に切り替え');
- prev.textContent=classic?'旧版':'前版';
+ byId('left').alt=label+' '+row[1];
+ refBtn.textContent=label;
+ refBtn.title=options[+!classic]+'に切り替え';
+ refBtn.setAttribute('aria-label',label+' を表示中。'+refBtn.title);
+ prev.textContent='左のみ';
 }
 refBtn.onpointerdown=refBtn.onkeydown=e=>e.stopPropagation();
 refBtn.onclick=()=>{classic=!classic;reference()};
@@ -122,19 +125,19 @@ function show(i){
  const ratio=a==='amob616'?1437/648:16/9;
 
  // Centre the zoom on the same part of the character on each side.
- const [x,y]=[[.382,.67],[.462,.67],[.494,.662],[.44,.573],[.496,.68],[.49,.558]][i];
+ const [x,y]=[[.382,.67],[.462,.67],[.416,.68],[.417,.625],[.451,.67],[.49,.558]][i];
  v.style.setProperty('--x',(50-300*x)+'%');
  v.style.setProperty('--y',(50-300*y)+'%');
- const scale=[3,3,1.36,1.22,1.36,1.59][i];
- const px=[x,x,.479,.441,.478,.49][i],py=[y,y,.617,.55,.62,.54][i];
+ const scale=[3,3,1.73,1.73,1.27,1.54][i];
+ const px=[x,x,.403,.408,.463,.48][i],py=[y,y,.677,.619,.66,.539][i];
  v.style.setProperty('--pairScale',scale);
  v.style.setProperty('--px',(50-100*scale*px)+'%');
  v.style.setProperty('--py',(50-100*scale*py)+'%');
  v.style.setProperty('--ar',ratio);v.style.aspectRatio=ratio+'';
  reference();byId('right').src=sources[b];
  byId('right').alt='調整版 '+label;
- byId('fresh').textContent='v0.7.1';
- next.textContent='今回';
+ byId('fresh').textContent=i<2?'精細 0.7.2':'残像';
+ next.textContent='右のみ';
  byId('heading').textContent=label;byId('caption').textContent=cap;
  for(const [j,t] of Array.from(byId('tabs').children).entries())t.setAttribute('aria-pressed',j===i);
  seek(percentage,v.classList.contains("pair"));

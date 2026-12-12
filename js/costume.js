@@ -1,4 +1,4 @@
-// v0.7.1: paint only the actor in a 64 x 64 world-unit window, at 3 samples per unit.
+// v0.7.2: paint only the actor in a 64 x 64 world-unit window, at 3 samples per unit.
 // Screen, mirror and the old pixel-art VFX share one mesh. No changes to pose time.
 (function(G){
 'use strict';
@@ -87,34 +87,36 @@ const ink=ramp(18,0,0x101328,0x11142b,0x222a43,0x343854),
   led=ramp(58,171,0x166680,0x2ca5bc,0x4fe7ff,0xd1fcff),
   pin=ramp(132,60,0x692a2a,0xbe5e29,0xffad42,0xffe091);
 // Profiles are drawn on a stable pixel grid. Reserve gloss 0 for the face:
-// reduce coloured spill on the cheek and keep the pupil and lash dark.
+// control the contrast of the cast shadow under the bangs.
 const skinPaint=ramp(0,0,0xbf6568,0xf59c89,0xffc7ab,0xffe1c3);
-const detail=ramp(0,0,0x271735,0x573553,0x985680,0xc07071,0x244988,0x50b5e1,0x94fbff,0xfffcf7);
+const lips=ramp(0,0,0xcb7b75);
 const silver=ramp(102,0,0x323058,0x68688f,0x9fa8c9,0xd2d9f0,0xfdfbff);
+// The low fringe forms a single opaque silhouette over both eyes.
+// The long lock on the camera side terminates below the cheek.
 const girl=[
-'..........nnnnnn..........',
-'.......nnnllllllnnn.......',
-'.....nnllwwwwwwlllhn......',
-'....nllwwwwwwwwwwllln.....',
-'...nllwwllllllwwwllhln....',
-'..nhllllllhlwllhwllhlhn...',
-'..nhllhlllhllwllhllhlln...',
-'.nhlllhlhlhllwwllhlhhlln..',
-'.nhllhhlllhhlhllhhllnhln..',
-'.nhhlhlllhhlhnlhhshlhnhln.',
-'.nhhhhllhhnlhnhhspnshlnhn.',
-'.nhhhhhlhnhlhshspppaanhn..',
-'..nhhnhlhnlhhsspuuuuuph...',
-'..nhnnhhhhlhspukkiiikup...',
-'..nhjmnhhhlhspuuWdWikup...',
-'...ndJjnhlhsspuuWbdduup...',
-'...nnhhnnhhspuuuWcbdWuuu..',
-'....nnhhnnhspuuuspppuup...',
-'.....nnhhnhpspppuuuuupp...',
-'......nnnnhsspuuuuurrp....',
-'........nhnssspuuuuuup....',
-'........nhnpsssppuup......',
-'.........nnassssppp.......',
+'.........nnnnnnn..........',
+'.......nhhmmmmmmnh........',
+'.....nhmlllllllmmmhn......',
+'....nhmllwwwwwwlllmhn.....',
+'...nhmllwwwllllwwllmhn....',
+'..nhmlllllllmmlmllwlmhn...',
+'..nhmllmlmlmlmlmmlmllhn...',
+'.nhmllmmmmmlmlmllmmlmmhn..',
+'.nhmlmmmmhmlmlmmlmmmlmhn..',
+'.nhmmmmhmhmlmmlmmlmmlmmhn.',
+'.nhmmmmhmhmmlmllmmlmmlmhn.',
+'.nhhmmhmhhmmlmmlmmlmmlmmn.',
+'..nhhmhmhnmhmlmmlmmlmhmhn.',
+'..nhjnhmhnmhmmhmmmlmmhmhn.',
+'..nhJjnhnhhmmmhmmhmmnhmhn.',
+'...nnhnhnhnhmmhnmhnmnhhn..',
+'...nnhhnnhnhmhnhnhnhnssu..',
+'....nnhhnhnhhnsasssssup...',
+'.....nnhnhnhhspppuuuuup...',
+'......nnnhnnhppuuuursp....',
+'.......nnhnnspppuuuuup....',
+'........nhnasspppuuup.....',
+'.........nnasssspppp......',
 '..........saass...........',
 '..........ssss............'];
 const cowl=[
@@ -139,9 +141,9 @@ const cowl=[
 '.....nnnnnniiissss.....',
 '.......nnnniiiiss......'];
 const faces=[{
- n:silver[0],h:silver[1],l:silver[3],w:silver[4],j:metal[0],m:metal[2],J:led[2],
+ n:silver[0],h:silver[1],l:silver[3],w:silver[4],j:metal[0],m:silver[2],J:led[2],
  a:skinPaint[0],s:skinPaint[1],p:skinPaint[2],u:skinPaint[3],
- i:detail[0],k:detail[0],r:detail[3],d:detail[4],b:detail[5],c:detail[6],W:detail[7]},
+ r:lips[0]},
  {n:silk[0],h:silk[1],l:silk[2],w:silk[3],i:ink[0],s:skin[1],S:skin[2]}];
 
 function build(T,u){

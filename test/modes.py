@@ -41,6 +41,8 @@ with sync_playwright() as pw:
                 p.tap('#fxBtn');p.tap('#switchSkin' if char else '#switchFX');p.tap('#resume')
             else:p.keyboard.press('b' if char else 'v')
         frame(p)
+        assert not frame(p)[1][0] and p.evaluate('g.FX.echo&&g.current.echo.samples.length>0')
+        change(True)
         shots=[frame(p)]
         for char in (True,False,True,False):
             change(char)
@@ -57,6 +59,19 @@ with sync_playwright() as pw:
         assert accentOff[0:2]==shots[0][0:2]
         assert accentOff[2][0]==shots[0][2][0] and accentOff[2][1]<shots[0][2][1]
         print('PASS accents off/on',accentOff[2],shots[0][2],flush=True)
+        def toggleEcho():
+            if touch:
+                p.tap('#fxBtn');p.tap('#switchEcho');p.tap('#resume')
+            else:p.keyboard.press('g')
+        assert p.evaluate('g.current.echo.samples.length>0')
+        toggleEcho()
+        light=frame(p)
+        assert light[0:2]==accentOff[0:2] and light[2][0]==accentOff[2][0] and light[3]!=accentOff[3]
+        assert p.evaluate('!g.current.echo.samples.length&&!g.FX.echo')
+        toggleEcho()
+        assert frame(p)[:3]==accentOff[:3] and p.evaluate('g.current.echo.samples.length>0')
+        print('PASS G echo and previous wake',accentOff[2],light[2],flush=True)
+        toggleEcho()
         change(True)
         def swapActor():
             if touch:
@@ -69,9 +84,9 @@ with sync_playwright() as pw:
         change(False);p.reload()
         p.click('#fxBtn')
         assert 'v0.6' in p.inner_text('#switchSkin') and 'v0.5' in p.inner_text('#switchFX')
-        assert p.locator('#switchAccent').is_disabled()
+        assert p.locator('#switchEcho').is_disabled() and p.locator('#switchAccent').is_disabled()
         p.click('#switchFX')
-        assert 'OFF' in p.inner_text('#switchAccent')
+        assert '光跡' in p.inner_text('#switchEcho') and 'OFF' in p.inner_text('#switchAccent')
         p.click('#heroBtn')
         assert '精細' in p.inner_text('#switchSkin')
         p.click('#heroBtn')
@@ -79,7 +94,7 @@ with sync_playwright() as pw:
         print('PASS',('touch' if touch else 'desktop'),shots[0][:3], 'all four settings, persistent after reload',flush=True)
         p.close()
     p=start(doc,denied=True)
-    p.keyboard.press('b');p.keyboard.press('v')
+    p.keyboard.press('g');p.keyboard.press('v')
     p.evaluate('g.advance(route.slice(0,72))')
     assert frame(p)[1]==[False,False,False]
     print('PASS storage disabled',flush=True)
@@ -89,7 +104,7 @@ with sync_playwright() as pw:
             results=[]
             for file in [prior,doc]:
                 p=start(file)
-                if file==doc:p.keyboard.press('b');p.keyboard.press('n')
+                if file==doc:p.keyboard.press('g');p.keyboard.press('n')
                 if oldFx:p.keyboard.press('v')
                 # Constructors (texture UUIDs) and the first sound gesture use
                 # Math.random too. Synchronise the stream at gameplay tick 0.
@@ -106,7 +121,7 @@ with sync_playwright() as pw:
         results=[]
         for file in [previous,doc]:
             p=start(file)
-            if file==doc:p.keyboard.press('n')
+            if file==doc:p.keyboard.press('g')
             p.keyboard.press('h')
             p.evaluate('()=>{let n=480;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)}')
             shots=[]
@@ -116,6 +131,6 @@ with sync_playwright() as pw:
             results.append(shots)
             p.close()
         assert results[0]==results[1],results
-        print('PASS hooded actor v0.7.0, pixel match on 20/86/616 with accents off',flush=True)
+        print('PASS hooded actor v0.7.1, pixel match on 20/86/616 with light trails',flush=True)
     browser.close()
 assert not errors,errors

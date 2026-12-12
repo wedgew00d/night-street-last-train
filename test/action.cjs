@@ -1,7 +1,7 @@
 // Real animation calls and triangle data under Node. Does not require a GPU.
 const assert=require('node:assert/strict'),path=require('node:path');
 const T=require('../lib/three.min.js');
-for(const mod of ['level','sim','run','hero','current'])require('../js/'+mod+'.js');
+for(const mod of ['level','sim','run','hero','costume','echo','current'])require('../js/'+mod+'.js');
 const inputs=JSON.parse(require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'play.cjs'),'--trace'],{encoding:'utf8'}).trim().split('\n').at(-1));
 const on=()=>true,off=()=>false;
 function track(list,look,reverse=false){

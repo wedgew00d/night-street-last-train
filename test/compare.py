@@ -20,11 +20,11 @@ with sync_playwright() as pw:
    before=p.locator('#left').get_attribute('src')
    if touch:p.tap('#old')
    else:p.click('#old')
-   assert 'v0.6.0' in p.inner_text('#old') and p.locator('#left').get_attribute('src')!=before
+   assert '旧ドット' in p.inner_text('#old') and p.locator('#left').get_attribute('src')!=before
    p.evaluate('document.querySelector("#left").decode()')
    assert p.evaluate("document.getElementById('left').naturalWidth===document.getElementById('right').naturalWidth")
    p.click('#old')
-   assert 'v0.7.0' in p.inner_text('#old') and p.locator('#left').get_attribute('src')==before
+   assert ('0.7.1' if i<2 else '光跡') in p.inner_text('#old') and p.locator('#left').get_attribute('src')==before
   p.click('#zoom')
   r=p.locator('#viewport').bounding_box()
   x,y=r['x']+.76*r['width'],r['y']+.6*r['height']

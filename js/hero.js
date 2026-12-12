@@ -365,5 +365,19 @@ function render(A,s,paint){
   out.light=L;
   return out;
 }
-G.Hero={R,P,mkActor,actorStep,fxEvent,fxStep,render,SW,SH,OX,OY};
+// Body-only mask for a past pose. Palette entries 24+ belong to the blade.
+// Work on the scratch raster after the main textures have been copied.
+function imprint(A,out){
+  const h=A.pose;
+  fb.fill(0);
+  drawHero(A,h,Math.round(h.x)-OX,Math.round(h.y)-OY,0);
+  for(let y=0,i=0;y<48;y++){
+    let src=(y+OY-42)*SW+OX-32;
+    for(let x=0;x<64;x++,src++,i++){
+      const k=fb[src],c=COL[k];
+      out[i]=k&&k<24?32+((c[0]+2*c[1]+c[2])*7>>5):0;
+    }
+  }
+}
+G.Hero={imprint,skeleton,R,P,mkActor,actorStep,fxEvent,fxStep,render,SW,SH,OX,OY};
 })(typeof globalThis!=='undefined'?globalThis:this);
