@@ -9,20 +9,22 @@ positions={}
 errors=[]
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
- for touch in [False,True]:
-  for label,doc in [('a',sys.argv[1]),('b',sys.argv[2]),('off',sys.argv[2])]:
-   if touch and label=='off':continue
+ # Each side receives identical commands, timestamps, pose selection and RNG.
+ charge=[dict(right=k<89, dash=k<89, autoDash=k<89, attack=k==1 or 25<=k<89) for k in range(115)]
+ for case,seq,frames in [('run',route,[72,86,477]),('full',charge,[109]),('white',route,[72]),('mob',route,[616])]:
+  touch=case=='mob'
+  for label,doc in [('a',sys.argv[1]),('b',sys.argv[2])]:
    pg=browser.new_page(viewport={'width':873,'height':394} if touch else {'width':1152,'height':648},device_scale_factor=2.55 if touch else 1,is_mobile=touch,has_touch=touch)
    pg.on('pageerror',lambda e:errors.append(str(e)))
    pg.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
    pg.goto(pathlib.Path(doc).resolve().as_uri()+'?manual')
    pg.evaluate('''([inputs,lit])=>{
-      window.g=__game;window.route=inputs;g.hide(true);g.FX.rail=lit;
+      window.g=__game;window.route=inputs;g.hide(true);if(lit)document.getElementById('heroBtn').click();
       let seed=480;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    }''',[route,label!='off'])
+    }''',[seq,case=='white'])
    prev=0
-   for f in ([570] if touch else [261,514,616,635,784]):
-    capture=touch or (label=='b' or (label=='a')==(f in (261,616)))
+   for f in frames:
+    capture=True
     pose,dim,pixels=pg.evaluate('''([prev,f,capture])=>{
       g.advance(route.slice(prev,f));g.paint();
       const c=document.getElementById('c'),s=g.sim;
@@ -30,10 +32,10 @@ with sync_playwright() as pw:
        capture?c.toDataURL('image/webp',.978).split(',')[1]:null]
     }''',[prev,f,capture])
     prev=f
-    assert pose==positions.setdefault((f,touch),pose)
+    assert pose==positions.setdefault((f,case),pose)
     assert dim==([1437,648] if touch else [1152,648]),dim
     if capture:
-     fn=label+('mob' if touch else '')+str(f)
+     fn=label+case+str(f)
      (out/(fn+'.webp')).write_bytes(base64.b64decode(pixels))
      print(fn,dim,pose,flush=True)
    pg.close()

@@ -40,15 +40,16 @@ function Fragments(T,S,Y){
      if(--e.life<=0||e.y<0)particles.splice(i,1);
    }
  }
- function draw(){
+ function draw(on){
    let i=0;
    for(const e of particles){
+     if(on(e.col===aqua||e.len===2.7?'rush':'impact'))continue;
      const l=e.life/e.max,c=e.col;
      pos[i]=e.x;pos[i+1]=e.y;pos[i+2]=e.z;
      pos[i+3]=e.x-e.vx*e.len*l;pos[i+4]=e.y-e.vy*e.len*l;pos[i+5]=e.z-e.vz*e.len*l;
      for(let j=0;j<3;j++){colors[i+j]=c[j]*l;colors[i+3+j]=c[j]*l*.09;}i+=6;
    }
-   geom.setDrawRange(0,i/3);geom.attributes.position.needsUpdate=geom.attributes.color.needsUpdate=true;
+   lines.visible=i>0;geom.setDrawRange(0,i/3);geom.attributes.position.needsUpdate=geom.attributes.color.needsUpdate=true;
  }
  return {step,draw,event};
 }

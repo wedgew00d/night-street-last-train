@@ -2,7 +2,7 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.5.0';
+const VERSION = 'v0.6.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
@@ -10,11 +10,27 @@ const sim = TrainRun.create();
 const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
-// 演出の入切（保存しない）。被写界深度は遠景と手前の外縁だけに掛ける
-const FX = { rail:true,on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
-const FXKEYS = [['on', '演出ぜんぶ'], ['rail','列車の投光・窓明かり'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
+// 演出の入切（アクション演出と内訳を保存）。被写界深度は遠景と手前の外縁だけに掛ける
+const FX = { stroke:true,rush:true,impact:true,lens:true,rail:true,on:true, smoke:true, ao:true, refl: true, shadow: true, rim: true, atmo: true, rain: true, bloom: true, dof: true, dofFront: true, grade: true, hud: false, ok: true };
+const FXKEYS = [['on', '演出ぜんぶ'], ['stroke','セイバーの軌跡・溜め'], ['rush','ダッシュの後流・水しぶき'], ['impact','命中・撃破の火花'], ['lens','衝撃波の屈折'], ['rail','列車の投光・窓明かり'], ['refl', '濡れた床の映りこみ'], ['shadow','建物の影・光の遮蔽'], ['ao','接触陰影'], ['smoke','蒸気・ダッシュの後流'], ['rim', 'キャラの縁の光'], ['atmo', '霧・光の筋・光の輪'], ['rain', '雨'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['dofFront', '　└ 手前もぼかす'], ['grade', '色調整・ビネット・粒'], ['hud', 'HUD のにじみ']];
-const on = k => FX.on && FX[k];
+const actionKeys=['stroke','rush','impact','lens'];
+let actionOn=true;
+// Keep the v0.6 choices when playing with the complete v0.5 effects.
+const actionStore='night-street-last-train.action.1';
+try {
+  const prefs=JSON.parse(localStorage.getItem(actionStore));
+  if(prefs && typeof prefs.modern==='boolean'){
+    actionOn=prefs.modern;
+    for(const k of actionKeys)if(typeof prefs[k]==='boolean')FX[k]=prefs[k];
+  }
+} catch(_) { /* Storage may be unavailable for local files. */ }
+function saveAction(){
+  const prefs={modern:actionOn};
+  for(const k of actionKeys)prefs[k]=FX[k];
+  try{localStorage.setItem(actionStore,JSON.stringify(prefs));}catch(_){}
+}
+const on=k=>FX.on && FX[k] && (actionOn||!actionKeys.includes(k));
 let SEE = 3;                       // 主人公の見え方（0=素のまま 〜 4）。演出の入切とは別に効く
 const SEENAME = ['0（素のまま）', '1', '2', '3', '4（強め）'];
 
@@ -28,7 +44,7 @@ const HALF = renderer.capabilities.isWebGL2 && !!gl.getExtension('EXT_color_buff
 
 const S=Stage.build(THREE,sim.L),scene=S.scene;
 const ACT=Actors.build(THREE,S,sim);
-const splinters=Fragments(THREE,S,GROUNDY);
+const splinters=Fragments(THREE,S,GROUNDY),current=Current.build(THREE,S,GROUNDY);
 for(let i=0;i<16;i++)S.lights.push({l:new THREE.PointLight(i===0?0x5cdcff:i===2?0xffad67:0x9fe8ff,0,i===2?192:108)});
 const hitL=S.lights[1].l; S.blade=S.lights[0];
 for(let i=0;i<9;i++)S.halos.push({x:0,y:0,D:0,r:45,c:[0,0,0],k:0});
@@ -55,10 +71,18 @@ const mBlur = pmat('varying vec2 v; uniform sampler2D t; uniform vec2 d; void ma
 const mBright = pmat('varying vec2 v; uniform sampler2D t, ta; uniform float uA; void main(){ vec2 q=vec2(.00118,.0021);vec3 c=.25*(texture2D(t,v+q).rgb+texture2D(t,v-q).rgb+texture2D(t,v+vec2(q.x,-q.y)).rgb+texture2D(t,v-vec2(q.x,-q.y)).rgb)+texture2D(ta,v).rgb*uA*.64; float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.56, 1.23, l); gl_FragColor = vec4(min(c, vec3(6.0)), 1.0); }',
   { t: { value: null }, ta: { value: null }, uA: { value: 1 } });
 const mFinal = pmat(`varying vec2 v;
-  uniform sampler2D tScene, tBlur, tAtmo, tB1, tB2, tDepth, tNoise; uniform vec2 uLow, uSeed; uniform vec4 uOn; uniform float uFront, uNear, uFar, uPlay;
+  uniform sampler2D tScene, tBlur, tAtmo, tB1, tB2, tDepth, tNoise; uniform vec2 uLow, uSeed; uniform vec4 uOn,uLens;uniform vec2 uGrid; uniform float uFront, uNear, uFar, uPlay;
   void main(){
     // Smooth subpixel reconstruction if the presentation and geometry grids differ.
-    vec2 p = v * uLow - 0.5;
+    vec2 sampleAt=v;
+    if(uLens.w>.01){
+      vec2 delta=v*uGrid-uLens.xy;
+      float r=length(delta);
+      float x=(r-uLens.z)/5.75;
+      float bend=x*exp(-x*x*1.71)*uLens.w*2.25;
+      sampleAt+=delta/max(r,1.)*bend/uGrid;
+    }
+    vec2 p = sampleAt * uLow - 0.5;
     vec2 uvs = (floor(p) + 0.5 + smoothstep(vec2(.025),vec2(.975),fract(p))) / uLow;
     vec3 c = texture2D(tScene, uvs).rgb;
     float z = texture2D(tDepth, uvs).x * 2.0 - 1.0, lin = 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)), D = lin - uPlay;
@@ -81,7 +105,7 @@ const mFinal = pmat(`varying vec2 v;
     }
     gl_FragColor = vec4(c, 1.0);
   }`, { tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
-  uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uFront: { value: 0 }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD } });
+  uLens:{value:new THREE.Vector4()}, uGrid:{value:new THREE.Vector2()},uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uFront: { value: 0 }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD } });
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
 
@@ -164,18 +188,18 @@ function tick() {
     return; }
   const inp = readInput();
   TrainRun.step(sim,inp); Express.tick(S.rail,sim.p.x); story();
-  for (const e of sim.events) { splinters.event(e); Hero.fxEvent(e, A); onEvent(e); if (AU && e.t !== 'talk') try { AU.event(e); } catch (_) { } }
+  for (const e of sim.events) { splinters.event(e); current.dispatch(e,sim.p,A); onEvent(e); if (AU && e.t !== 'talk') try { AU.event(e); } catch (_) { } }
   sim.events.length = 0; Hero.actorStep(A, sim); Hero.fxStep();
-  splinters.step(sim.p);
+  splinters.step(sim.p);current.step(sim.p,A);
   const p = sim.p, tx = p.x + p.face * W * 0.07; cam.x += (tx - cam.x) * 0.12;
   cam.x=clamp(cam.x,W/2+6,WORLD-W/2-6);
   if(on('smoke')&&on('atmo')&&R.t%2===0)steam.tick(cam.x,p,GROUNDY);
 }
 function update() {
-  const o = Hero.render(A, sim); F.setHero(o, GROUNDY);
+  const o = current.sprite(A,sim,on); F.setHero(o, GROUNDY);
   foot.position.x = sim.p.x;foot.position.y=sim.L.floor(sim.p.x)+.33; foot.material.opacity = 0.5 * clamp(1 - (GROUNDY - sim.p.y-foot.position.y) / 70, 0, 1); foot.visible = !sim.p.dead;
-  ACT.update(GROUNDY, tSec);splinters.draw();
-  hitI *= 0.76; hitL.intensity = hitI < 0.02 ? 0 : hitI;
+  ACT.update(GROUNDY, tSec);splinters.draw(on);current.draw(A,sim.p,on);
+  hitI *= 0.76; hitL.intensity = hitI < 0.02 ? 0 : hitI*(on("impact")?.61:1);
   S.shutter.position.y+=(Number(unlocked)*65-S.shutter.position.y)*.07;
   S.louvre.position.y=S.shutter.position.y;
   S.gate.position.y+=(Number(sim.guard.dead)*100-S.gate.position.y)*.09;
@@ -224,6 +248,9 @@ function draw() {
   // 5. 画面の解像度で合成
   u.tScene.value = base.texture; u.tBlur.value = RT.b.texture; u.tAtmo.value = RT.atmo.texture; u.tB1.value = RT.b1a.texture; u.tB2.value = RT.b2a.texture; u.tDepth.value = RT.scene.depthTexture;
   u.uOn.value.set(on('bloom') ? 1 : 0, on('atmo') ? 1 : 0, on('dof') ? 1 : 0, on('grade') ? 1 : 0); u.uFront.value = FX.dofFront ? 1 : 0; u.uSeed.value.set(Math.random(), Math.random());
+  const pulse=current.lens;
+  u.uGrid.value.set(W,H);
+  u.uLens.value.set(W*.5+pulse.x-camera.position.x,HOR+pulse.y-camera.position.y,pulse.z,pulse.w);
   pass(mFinal, null);
   
 }
@@ -309,9 +336,18 @@ function rainSound() { if (rainCtx) { if (rainCtx.state === 'suspended') rainCtx
     const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.05, c.currentTime + 1.5); s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(c.destination); s.start(); rainSound.gain = g; } catch (_) { } }
 
 // ---- UI（ドットにしない） ----
+function toggleAction(){
+  actionOn=!actionOn; saveAction(); fxUI();
+}
 function fxUI() { const box = $('fxList'); box.innerHTML = '';
-  for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (FX[k] ? 'ON' : 'OFF');
-    if (k !== 'on' && !FX.on || k === 'dofFront' && !FX.dof) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
+  for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (actionKeys.includes(k)&&!actionOn ? '旧版' : (FX[k] ? 'ON' : 'OFF'));
+    if ((!actionOn&&actionKeys.includes(k)) || k !== 'on' && !FX.on || k === 'dofFront' && !FX.dof) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; if(actionKeys.includes(k))saveAction(); fxUI(); }); box.appendChild(b); }
+  const all=document.createElement('button');
+  all.textContent='アクション演出　'+(actionOn?'v0.6':'旧版 v0.5')+'　[ V ]';
+  all.className='pbtn master'+(actionOn?' on':'');
+  all.id='switchFX'; all.disabled=!FX.on;
+  all.onclick=toggleAction;
+  box.insertBefore(all,box.children[1]);
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { SEE = +sl.value; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろの霧・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
@@ -377,13 +413,14 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'&&(!hud.panel||paused)){pause(!paused);e.stopImmediatePropagation();return;}
  if(e.code==='KeyM')setTimeout(soundUI,0);
  if(e.code==='KeyU')hide(!hiddenUI);
+ if(e.code==='KeyV'&&!e.repeat&&FX.on&&!hud.panel)toggleAction();
 },true);
 function paintHUD(){
  $('hud').style.visibility=hiddenUI&&!hud.panel?'hidden':'visible';
  if(!hiddenUI||hud.panel)hud.draw();
 }
 soundUI();qualityUI();setHero(/[?&]hero=white/.test(location.search)?'white':undefined);
-window.__game = {renderer,hide, pause, art, get sim() { return sim; }, get hero() { return A; }, hud, ACT, project, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, get view() { return [W, H, FS]; },
+window.__game = {renderer,current,hide, pause, art, get sim() { return sim; }, get hero() { return A; }, hud, ACT, project, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, get view() { return [W, H, FS]; },
   ticks(n){for(let i=0;i<n;i++)tick();},
   advance(inputs){for(const i of inputs){ext=i;tick();}ext=null;},
   paint(){update();draw();paintHUD();},

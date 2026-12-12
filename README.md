@@ -1,32 +1,42 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.5.0　2026-12-12　ブラウザ用横スクロールアクション
+v0.6.0　2026-12-13
+
+[PC・通常ブラウザで遊ぶ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
 
-![高架下で最終列車と並走する主人公](comparison/frames/b616.webp)
+![高架下で最終列車と並走する主人公](comparison/frames/bmob616.webp)
 
-**遊ぶには** GitHub の Code → Download ZIP で取得して展開し、ルートの `index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
+**遊ぶには** 上記のリンク、またはダウンロードして展開した `index.html` を WebGL 2 対応のブラウザで開きます。最初のダッシュは D を2回押して2回目を長押し。左クリックで斬り、黄色い矢印で右クリックすると段差を越えられます。
 
-## 高架での試し方
+## 試し方
 
-最初のチェックポイントに向かうと、後方から4両編成の最終列車が接近します。前照灯が先に足場を照らし、車窓の明かりと柱の影が流れ、赤い尾灯が遠ざかります。演出中も移動や斬撃は自由です。音は最初の操作で有効になります。
+1. 最初は右へダッシュしながら斬ってください。振り終わりが路面に届くと光の弧が曲がり、そこから水が跳ねます。敵に当たると、ヒットストップ中にも火花と破片が飛びます。
+2. 左クリックか「斬」を約0.75秒押し、輪が集まったら離すと溜め斬りです。ジャンプ中に斬ると縦に大きく振ります。H キーかポーズ画面でフードの男に替えると、ダッシュ斬りが直線の突きになります。
+3. 最初のチェックポイントを越えて高架に入ると、後方から4両編成の最終列車が接近します。高架内のポーズ画面で「列車をもう一度」を選ぶと、プレイヤーや敵の状態を保って列車を再通過させられます。
 
-- 同じ場所でもう一度見るには、高架内で Esc か右上の一時停止を押して「列車をもう一度」を選びます。このボタンは高架内だけに表示されます。主人公、敵、タイム、記録はそのままでプレイに戻ります。
-- 光の影響を確かめるには、ポーズの「列車の投光・窓明かり」を切り替えてから再開します。発光する窓と車体は残るので、周囲の物体に届く光や霧の違いが分かります。
-- PC は精細 3×、タッチは標準 2×で始まります。重いときはポーズの「描画」で軽量 1×を選べます。設定は再読み込みで元に戻ります。
-- 下記の手順で作成する `Night-Street-Compare-v050.html` では6場面の静止画を左右にスライドできます。左右に同じバージョンが出る3場面は、列車の照明だけを切り替えた比較です。
+音は最初の操作で有効になります。音楽は初期状態でオフです。
+
+### 演出を見比べる
+
+- PC は V キー、タッチは右上の一時停止 → 「アクション演出」で v0.5 相当と v0.6 を切り替え、ゲームに戻ります。照明や最終列車を維持したまま同じコースで比較できます。P は演出全体の切り替えです。
+- v0.6 では「セイバーの軌跡・溜め」「ダッシュの後流・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に切り替えられます。屈折は命中、撃破、溜め解放に付随する効果です。
+- 画質は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンを押して軽量 1×を選べます。画質は再読み込みで初期値に戻ります。
+- 旧版 v0.5 も引き続き選べます。選択した版と v0.6 の4項目は保存可能なブラウザで次回も維持します。旧版に切り替えても v0.6 の設定は失われません。
+- 下記の手順で生成できる `Night-Street-Compare-v060.html` は6場面の静止画比較です。左右の境界をドラッグするか、矢印とスペースを使います。「2× 拡大」で手元を確認できます。左右は実際の v0.5.0 と v0.6.0 の単体 HTML からの出力です。
 
 ## バージョンと資料
 
-[v0.4.0](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.4.0) を基に描画と音を更新しました。元版と以前の各 release ブランチを維持しています。
+[v0.5.0](https://github.com/wedgew00d/night-street-last-train/tree/85278ec0532d7fb2e0baaaf30af4779faa658431) を基にしています。各リリースを [ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
 
 | 版 | 確認できる内容 |
 |---|---|
 | [元の NIGHT STREET v0.2.9](https://github.com/wedgew00d/night-street/tree/df745b13765fd9dc901e15be440e760b1daa3654) | 操作、キャラクター、判定の基準 |
 | [LAST TRAIN v0.3.0](history/v030.md) | 連続ダッシュとセイバーを軸に再構成したコース |
 | [LAST TRAIN v0.4.0](history/v040.md) | ネオン、雨、観覧車、冷却塔の描画改訂と画質設定 |
-| [LAST TRAIN v0.5.0](NOTES.md) | 最終列車、橋脚の影、動く光と反射、走行音、検証方法 |
+| [LAST TRAIN v0.5.0](history/v050.md) | 最終列車、橋脚の影、動く光と反射、走行音、検証方法 |
+| [LAST TRAIN v0.6.0](NOTES.md) | 斬撃と溜め、ダッシュの後流、火花、局所的な屈折、描画負荷の検証 |
 
 ## 起動と操作
 
@@ -60,24 +70,26 @@ v0.5.0　2026-12-12　ブラウザ用横スクロールアクション
 
 ## ビルドとテスト
 
-リポジトリのルートで実行します。初回配布 ZIP は source ディレクトリで実行します。単体版の作成は Python 3 の標準ライブラリだけで完結します。比較用の画像も同梱済みです。
+リポジトリのルートで実行します。単体版の作成は Python 3 の標準ライブラリだけで完結します。比較用の画像も同梱済みです。
 
 ```sh
 python3 tools/build.py
 python3 tools/build_compare.py
 node test/play.cjs
 node test/rail.cjs
-python3 test/browser.py Night-Street-Last-Train-v050.html
-python3 test/render.py Night-Street-Last-Train-v050.html
-python3 test/passage.py Night-Street-Last-Train-v050.html
-python3 test/compare.py Night-Street-Compare-v050.html
+node test/action.cjs
+python3 test/action.py Night-Street-Last-Train-v060.html
+python3 test/browser.py Night-Street-Last-Train-v060.html
+python3 test/render.py Night-Street-Last-Train-v060.html
+python3 test/passage.py Night-Street-Last-Train-v060.html
+python3 test/compare.py Night-Street-Compare-v060.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-画像の再撮影だけは前版の単体 HTML も使います。必要に応じて [v0.4.0 のソース](https://github.com/wedgew00d/night-street-last-train/tree/de230edd323e658f253cd13649c71a3b7c322878) の tools/build.py で生成してください。次のコマンドは同梱の比較用画像を更新します。
+画像の再撮影だけは前版の単体 HTML も使います。必要に応じて [v0.5.0 のソース](https://github.com/wedgew00d/night-street-last-train/tree/85278ec0532d7fb2e0baaaf30af4779faa658431) の tools/build.py で生成してください。次のコマンドは同梱の比較用画像を更新します。
 
 ```sh
-python3 tools/capture.py ../Night-Street-Last-Train-v040.html Night-Street-Last-Train-v050.html
+python3 tools/capture.py ../Night-Street-Last-Train-v050.html Night-Street-Last-Train-v060.html
 python3 tools/build_compare.py
 ```

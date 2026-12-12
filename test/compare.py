@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import os, pathlib, shutil, sys
-url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v050.html').resolve().as_uri()
+url=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'Night-Street-Compare-v060.html').resolve().as_uri()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('BROWSER') or shutil.which('chromium'),args=['--no-sandbox'])
  for w,h in [(1366,768),(873,394),(390,844)]:
@@ -21,6 +21,10 @@ with sync_playwright() as pw:
   else:p.mouse.click(x,y)
   print(w,'layout',r,'slider',p.locator('#viewport').get_attribute('aria-valuenow'),flush=True)
   assert abs(int(p.locator('#viewport').get_attribute('aria-valuenow'))-76)<2
+  p.click('#zoom')
+  assert p.locator('#zoom').get_attribute('aria-pressed')=='true'
+  assert p.evaluate("getComputedStyle(document.getElementById('left')).transform.startsWith('matrix(2')")
+  p.click('#zoom')
   p.click('#next')
   assert p.is_hidden('#old') and p.is_visible('#fresh')
   p.click('#prev')

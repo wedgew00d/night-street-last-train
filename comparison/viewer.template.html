@@ -24,7 +24,7 @@ nav button[aria-pressed=true]{color:var(--hi);border-color:var(--hi)}
 nav button:hover,button:focus-visible,.modes button:hover{color:white}
 #viewport{position:relative;aspect-ratio:16/9;width:100%;margin:auto;overflow:hidden;touch-action:none;user-select:none;cursor:ew-resize;--split:36%;background:#080808;outline:1px solid #222c38}
 #viewport img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#before{position:absolute;inset:0;pointer-events:none;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 #handle{pointer-events:none;position:absolute;left:var(--split);top:0;height:100%;width:1px;background:#d8fff8;box-shadow:0 0 0 1px #081e2860}
 #handle i{display:grid;place-items:center;position:absolute;width:35px;height:35px;top:52%;left:0;transform:translate(-50%,-50%);border-radius:50%;background:#0a121ad9;border:1px solid #cefff9;color:#dafffb}
 #old,#fresh{position:absolute;top:13px;background:#070a11d8;box-shadow:0 2px 8px #0003;font:600 12px/1.1 monospace;letter-spacing:.45px;color:#edf2f8;padding:7px 10px;pointer-events:none}
@@ -42,30 +42,36 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(max-width:775px){main{width:96vw}.meta{font-size:10px}nav{margin:9px 0}nav button{padding:9px 10px;font-size:12px}h1{font-size:18px;gap:11px}h1 span{font-size:10px}.tools{order:-1}footer{gap:13px}.hint{font-size:10px}#old,#fresh{font-size:10px;top:7px;padding:5px 6px}#old{left:6px}#fresh{right:6px}#handle i{height:29px;width:29px}.modes button{padding:8px 12px}}
 @media(max-width:570px){main{margin:0 auto;padding:24px 0;align-self:start}header{gap:7px;padding:0 5px}footer{padding:10px 3px}.tools{width:100%}nav{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 9px;gap:1px}nav button,nav button:first-child{justify-content:center;padding:8px 0}nav button[aria-pressed=true]{background:#123030;border-top-color:transparent}}
 @media(orientation:landscape) and (max-height:550px){main{margin:6px auto;width:98vw}header,.hint{display:none}nav{margin:0 0 6px;justify-content:center;gap:0}nav button{padding:6px 10px;font-size:11px}#viewport{max-width:calc((100dvh - 100px)*var(--ar,1.77778))}footer{justify-content:center;gap:15px;padding:7px 0 0}#scene h2{font-size:12px;margin-top:6px}#caption{display:none}.modes button,#full{padding:5px 11px;font-size:11px}#full{height:32px}}
+#viewport.zoom img{transform-origin:53% 62%;transform:scale(2)}
+#zoom{font:600 12px/1.2 system-ui;white-space:nowrap;padding:9px 10px;background:#111723;border:1px solid #2c3643;color:#c5d4e7;border-radius:3px}
+#zoom[aria-pressed=true]{border-color:var(--hi);color:var(--hi)}
+@media(max-width:430px){.tools{gap:5px;justify-content:center}.modes button,#zoom{padding:7px 6px}}
+@media(max-width:360px){#full{display:none}.modes button,#zoom{padding:6px 5px;font-size:11px}}
 </style>
 <main>
-<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">RENDER STUDY　/　v0.5.0</div></header>
+<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">ACTION VFX　/　v0.6.0</div></header>
 <nav id="tabs" aria-label="場面を選択"></nav>
 <div id="viewport" role="slider" tabindex="0" aria-label="左右の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
- <img id="right" alt="今回版"><img id="left" alt="比較対象">
- <span id="old"></span><span id="fresh">v0.5.0</span>
+ <img id="right" alt="今回版"><div id="before"><img id="left" alt="比較対象"></div>
+ <span id="old"></span><span id="fresh">v0.6.0</span>
  <span id="handle"><i><svg width="22" height="18" viewBox="0 0 22 18"><path stroke="currentColor" stroke-width="1.8" fill="none" d="m8 5-4 4 4 4m6-8 4 4-4 4"/></svg></i></span>
 </div>
 <footer>
  <div id="scene"><h2 id="heading"></h2><p id="caption"></p></div>
  <div class="tools">
   <div class="modes"><button id="prev"></button><button id="split">左右比較</button><button id="next">今回版</button></div>
+  <button id="zoom" aria-pressed="false" title="アクションを拡大">2× 拡大</button>
   <button id="full" aria-label="全画面" title="全画面・ダブルタップで戻る"><svg width="16" height="16" viewBox="0 0 16 16"><path stroke="currentColor" stroke-width="1.65" fill="none" d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg></button>
  </div>
 </footer>
-<p class="hint">画像を左右にスライドして比較。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
+<p class="hint">画像を左右にスライドして比較。2× で手元を拡大。← → で境界を動かし、スペースで左右の表示を切り替えられます。ゲーム内の同じ場面を撮影し、HUD を非表示にしています。</p>
 </main>
 <script>
 const byId=id=>document.getElementById(id);
 const scenes=DATA;
 const sources=IMAGES;
 const v=byId('viewport'),prev=byId('prev'),next=byId('next'),split=byId('split');
-let percentage=36,saved=36;
+let percentage=54,saved=54;
 function seek(where){
  percentage=Math.min(100,Math.max(0,where));
  if(percentage>1&&percentage<99)saved=percentage;
@@ -79,13 +85,13 @@ function seek(where){
 }
 function show(i){
  const [short,label,cap,a,b]=scenes[i];
- const ratio=a==='amob570'?1437/648:16/9;
- const light=a.startsWith('off');
+ const ratio=a==='amob616'?1437/648:16/9;
+
  v.style.setProperty('--ar',ratio);v.style.aspectRatio=ratio+'';
  byId('left').src=sources[a];byId('right').src=sources[b];
- byId('old').textContent=light?'列車の光 OFF':'v0.4.0';
- byId('fresh').textContent=light?'列車の光 ON':'v0.5.0';
- prev.textContent=light?'光 OFF':'前回版';next.textContent=light?'光 ON':'今回版';
+ byId('old').textContent='v0.5.0';
+ byId('fresh').textContent='v0.6.0';
+ prev.textContent='v0.5';next.textContent='v0.6';
  byId('heading').textContent=label;byId('caption').textContent=cap;
  for(const [j,t] of Array.from(byId('tabs').children).entries())t.setAttribute('aria-pressed',j===i);
  seek(percentage);
@@ -104,6 +110,11 @@ v.onkeydown=e=>{
 document.addEventListener('keydown',e=>{
  if(e.target===document.body&&['ArrowLeft','ArrowRight','Space'].includes(e.code))v.onkeydown(e);
 });
+byId('zoom').onclick=()=>{
+ const active=v.classList.toggle('zoom');
+ byId('zoom').setAttribute('aria-pressed',String(active));
+ byId('zoom').textContent=active?'1× 全体':'2× 拡大';
+};
 if(!document.fullscreenEnabled)byId('full').hidden=true;
 byId('full').onclick=()=>v.requestFullscreen?.().catch(()=>{});
 v.ondblclick=()=>{if(document.fullscreenElement)document.exitFullscreen()};
