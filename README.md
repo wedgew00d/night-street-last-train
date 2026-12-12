@@ -1,21 +1,41 @@
 # NIGHT STREET  /  LAST TRAIN
 
-v0.8.0　冷却プラントの上層ルート　／　2026-12-13　公開版
+v0.9.0　終着番機・鴉羽　／　2026-12-13　公開版
 
 [PC・通常ブラウザで遊ぶ](https://wedgew00d.github.io/night-street-last-train/)　／　[LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?openExternalBrowser=1)
 
 雨の七番街から高架線を経由し、終着ゲートの番人を倒して EXIT へ。1ステージの横スクロールアクションです。画面左上の数字は通過区画とタイム。途中4か所の青い矢印で再開地点を更新し、体力が全回復します。
 
-![冷却ファンの前を加速する搬送台](comparison/frames/b2.webp)
+![鴉羽の低空突進をダッシュジャンプでかわす](comparison/frames/b2.webp)
 
-## v0.8.0 の新しいルートを試す
+## v0.9.0 を試す
 
-1. 上のリンクからゲームを開きます。オフラインで遊ぶ場合は、ソース版の `index.html` またはビルドした単体版の `Night-Street-Last-Train-v080.html` を WebGL 2 対応のブラウザで開きます。
-2. Esc または右上の一時停止から「冷却プラントから練習」を選ぶと、第2チェックポイントから始まります。最初から走る場合は、高架線を抜けた先です。
-3. D を2度押しして2回目を保持。黄色い矢印で右クリックして段差を上がり、青緑の UPPER ↗ の下でもう一度ダッシュジャンプ。左クリックで巡回機を斬りながら、次の矢印で搬送台に乗ります。タッチでは DASH をタップしてすぐ JUMP、攻撃は「斬」です。
-4. 搬送台の先端から次の足場へ跳ぶか、乗ったまま接続を待ちます。最後の矢印で4つ目の足場に着地するとチャイムが鳴り、出口で「上層突破」と区間タイムが出ます。落ちても下段からそのまま先へ進めます。
+上のリンクから本編を始められます。オフラインで遊ぶ場合は、ソース版の `index.html` またはビルドした単体版の `Night-Street-Last-Train-v090.html` を WebGL 2 対応のブラウザで開きます。
 
-[冷却プラントから練習する](https://wedgew00d.github.io/night-street-last-train/?practice=plant)　／　[練習用リンクを LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?practice=plant&openExternalBrowser=1)
+- **本編**　D を2回押して2回目を保持。右クリックでジャンプ、左クリックでセイバー。スマホは横持ちで DASH、JUMP、斬。夜行ホームで迎撃機と重装機が現れます。
+- **ボスだけ練習**　Esc または右上の一時停止から「終着ゲートから練習」を選ぶと、最後のチェックポイントから走れます。「最初から」で本編に戻ります。
+- **敵を前回版に戻す**　ポーズの「敵　鴉羽 v0.9 → 旧版」で v0.8.0 の敵と番人を選べます。選択すると、そのモードのスタート地点から再開します。操作キャラは引き継ぎます。本編の記録は新旧別々で、練習中は更新しません。
+
+[鴉羽戦から練習する](https://wedgew00d.github.io/night-street-last-train/?practice=gate)　／　[鴉羽戦を LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?practice=gate&openExternalBrowser=1)
+
+## 攻撃の予告と対処
+
+| 場所 | 合図 | 狙いどころ |
+|---|---|---|
+| 夜行ホーム | 迎撃機の斜めの点線 | ジャンプ斬りで先に迎撃。降りてきたところを斬ることもできます。 |
+| 夜行ホーム | 重装機の前に赤い矢印 | 盾が光る突進直前から突進中に、正面からダッシュ斬りを合わせると一撃。溜め斬りも有効です。 |
+| 終着ゲート | 鴉羽が翼を畳んで赤い矢印を出す | 予告音を聞いてジャンプ。近くなら溜め斬りか地上コンボの3段目で阻止できます。 |
+| 終着ゲート | 飛び上がり、金色の照準が止まる | ダッシュジャンプで離れ、着地の衝撃波を跳び越すか斬って消します。 |
+| 終着ゲート | 翼が桃色に変わる | 光弾を斬り返すと、コアが青く光って鴉羽の動きが止まります。ダッシュで詰めて追撃しましょう。 |
+| 終着ゲート | 体力が半分まで減り、翼が大きく開く | 折り返しの突進と光弾の連射が加わります。赤い矢印の向きを確認しましょう。 |
+
+## 冷却プラントの上層を走る
+
+1. Esc または右上の一時停止から「冷却プラントから練習」を選ぶと、第2チェックポイントから始まります。最初から走る場合は、高架線を抜けた先です。
+2. D を2度押しして2回目を保持。黄色い矢印で右クリックして段差を上がり、青緑の UPPER ↗ の下でもう一度ダッシュジャンプ。左クリックで巡回機を斬りながら、次の矢印で搬送台に乗ります。タッチでは DASH をタップしてすぐ JUMP、攻撃は「斬」です。
+3. 搬送台の先端から次の足場へ跳ぶか、乗ったまま接続を待ちます。最後の矢印で4つ目の足場に着地するとチャイムが鳴り、出口で「上層突破」と区間タイムが出ます。落ちても下段からそのまま先へ進めます。
+
+[冷却プラントから練習する](https://wedgew00d.github.io/night-street-last-train/?practice=plant)　／　[プラント練習を LINE で共有する](https://wedgew00d.github.io/night-street-last-train/?practice=plant&openExternalBrowser=1)
 
 練習中は本編のベストを更新しません。ポーズの「プラント練習をやり直す」で再挑戦、「最初から」で本編に戻ります。練習を始めると、それまでの走行は終了します。
 
@@ -32,7 +52,7 @@ v0.8.0　冷却プラントの上層ルート　／　2026-12-13　公開版
 
 初めて遊ぶときは女性が旧ドット版、フードの男が精細版です。ダッシュは「密着 8体」が標準です。女性で B を押すと目元を髪で隠した精細版になります。H でキャラを切り替えても、2人の描画設定は別々に保たれます。
 
-B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存します。保存済みの設定を優先し、以前の共通設定も読み込みます。端末、URL、ファイルの場所を変えると設定が引き継がれないことがあります。操作キャラそのものは保存しません。
+B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存します。保存済みの設定を優先し、以前の共通設定も読み込みます。端末、URL、ファイルの場所を変えると設定が引き継がれないことがあります。操作キャラはこのプレイ中と練習の切り替え時に引き継ぎます。
 
 ## 残像の近さを試す
 
@@ -53,11 +73,11 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 - PC は V、タッチは右上の一時停止から「アクション演出」で精細と旧ドットの演出を切り替えます。P は演出全体の切り替えです。
 - 精細演出では「セイバーの軌跡・溜め」「ダッシュ演出・水しぶき」「命中・撃破の火花」「衝撃波の屈折」を個別に設定できます。V で旧版を選んでもこれらの選択は記憶されます。
 - 描画解像度は PC が精細 3×、タッチが標準 2×です。重いときは「描画」ボタンで軽量 1× を選べます。この解像度は再読み込みで初期値に戻ります。
-- `Night-Street-Compare-v080.html` で冷却プラントの6地点を比較できます。右は上層、左は下段。左上の「下段」を押すと v0.7.3 の同じ地点に切り替わります。境界をドラッグして確認できます。
+- `Night-Street-Compare-v090.html` は、6場面で敵の予告と対処した瞬間を並べます。左上の「予告」を押すと旧版の同じ区間に切り替わります。
 
 ## バージョンと資料
 
-[前回の公開版 v0.7.3](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.7.3) から操作とキャラの初期設定を引き継ぎました。各版の経緯は以下の制作記録と、[ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
+[前回の公開版 v0.8.0](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.8.0) からステージと操作感を引き継ぎました。各版の経緯は以下の制作記録と、[ブランチ一覧](https://github.com/wedgew00d/night-street-last-train/branches) から参照できます。
 
 | 版 | 確認できる内容 |
 |---|---|
@@ -70,7 +90,8 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 | [LAST TRAIN v0.7.1](history/v071.md) | 女性の横顔と上着、攻撃とダッシュの周辺描写、キャラ別の設定保存 |
 | [LAST TRAIN v0.7.2](history/v072.md) | 旧ドットの初期設定、前髪と目元、ポーズを残すダッシュ |
 | [LAST TRAIN v0.7.3](history/v073.md) | 最初の残像を本体に重ねる調整と間隔の切り替え |
-| [LAST TRAIN v0.8.0](NOTES.md) | 冷却プラントの上層、搬送台、冷却ファンの連動、練習と区間計測 |
+| [LAST TRAIN v0.8.0](history/v080.md) | 冷却プラントの上層、搬送台、冷却ファンの連動、練習と区間計測 |
+| [LAST TRAIN v0.9.0](NOTES.md) | 夜行ホームの迎撃機、重装機への反撃、鴉羽戦、光弾反射と練習 |
 
 ## 起動と操作
 
@@ -91,7 +112,7 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 - 地上で斬撃を連続入力すると三段。ダッシュ中に斬ると前進しながら攻撃。溜めは45ステップで完了し、離すと発動します。敵弾もセイバーで消せます。
 - 小型機はダッシュ斬りで一掃。重装機には溜め斬りが有効です。番人の突進は予告を見て跳び越えるか、発動前にひるませてください。
 - 2.5秒以内の連続撃破でチェインが伸びます。敵へのヒットと弾の切断で猶予が戻り、被弾するとリセットされます。タイムは操作開始からゴールまでのゲーム内経過で、ヒットストップと死亡待ちを含みます。ポーズと端末閲覧中は進みません。
-- H で主人公とフードの男を切替。判定は共通です。M で音楽、P で演出、U で撮影用に HUD を切り替えます。U はキーボード用です。音楽の初期設定はオフです。
+- H で主人公とフードの男を切り替え。判定は共通です。M で音楽、P で演出、U で撮影用に HUD を切り替えます。U はキーボード用です。音楽の初期設定はオフです。
 - ベストタイムと音量は保存できる場合のみブラウザ内に記録します。ローカルファイルの場所や開くアプリを変えると記録が分かれる場合があります。
 
 ## 元版から v0.3.0 までの変更
@@ -110,27 +131,31 @@ B はキャラ別、T・G・V・N と演出の個別4項目は共通で保存し
 python3 tools/build.py
 python3 tools/build_compare.py
 node test/play.cjs
+node test/play.cjs --classic
+node test/gate.cjs
+node test/karasu.cjs
+python3 test/gate.py Night-Street-Last-Train-v090.html
 node test/skyway.cjs
-python3 test/plant.py Night-Street-Last-Train-v080.html
+python3 test/plant.py Night-Street-Last-Train-v090.html
 node test/rail.cjs
 node test/action.cjs
 node test/echo.cjs
 node test/costume.cjs
-python3 test/modes.py Night-Street-Last-Train-v080.html
-python3 test/preferences.py Night-Street-Last-Train-v080.html
-python3 test/action.py Night-Street-Last-Train-v080.html
-python3 test/browser.py Night-Street-Last-Train-v080.html
-python3 test/render.py Night-Street-Last-Train-v080.html
-python3 test/passage.py Night-Street-Last-Train-v080.html
-python3 test/compare.py Night-Street-Compare-v080.html
+python3 test/modes.py Night-Street-Last-Train-v090.html
+python3 test/preferences.py Night-Street-Last-Train-v090.html
+python3 test/action.py Night-Street-Last-Train-v090.html
+python3 test/browser.py Night-Street-Last-Train-v090.html
+python3 test/render.py Night-Street-Last-Train-v090.html
+python3 test/passage.py Night-Street-Last-Train-v090.html
+python3 test/compare.py Night-Street-Compare-v090.html
 ```
 
 ブラウザ試験には Python の Playwright と Chromium を使います。自動検出できない場合は環境変数 BROWSER に Chromium の絶対パスを設定してください。ゲームを遊ぶときに Python や Node.js は不要です。
 
-比較画像を再撮影する場合は、[v0.7.3](https://github.com/wedgew00d/night-street-last-train/tree/release/v0.7.3) の単体 HTML も用意してください。任意の互換性テストには、[v0.7.1](https://github.com/wedgew00d/night-street-last-train/tree/1fed0fd59b2a2e20b0b95d8faa0365dbf79f8740) と [v0.7.2](https://github.com/wedgew00d/night-street-last-train/tree/8ca38673e17bb421de2e79fa9d69b006404b0990) および [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を使います。
+比較画像は v0.9.0 の旧版切替も使って再撮影できます。任意の互換性テストには、[v0.7.1](https://github.com/wedgew00d/night-street-last-train/tree/1fed0fd59b2a2e20b0b95d8faa0365dbf79f8740) と [v0.7.2](https://github.com/wedgew00d/night-street-last-train/tree/8ca38673e17bb421de2e79fa9d69b006404b0990) および [v0.6.0](https://github.com/wedgew00d/night-street-last-train/tree/3b28673a1ce7c2da9786b3b499e5e9397bdc5f8c) の単体 HTML を使います。
 
 ```sh
-python3 test/modes.py Night-Street-Last-Train-v080.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v072.html
-python3 tools/capture.py Night-Street-Last-Train-v080.html ../Night-Street-Last-Train-v073.html
+python3 test/modes.py Night-Street-Last-Train-v090.html ../Night-Street-Last-Train-v060.html ../Night-Street-Last-Train-v071.html ../Night-Street-Last-Train-v072.html
+python3 tools/capture.py Night-Street-Last-Train-v090.html
 python3 tools/build_compare.py
 ```

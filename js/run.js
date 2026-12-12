@@ -1,9 +1,11 @@
 // Stage-side behaviour. sim.js, its 60 Hz input buffer and all saber data are immutable.
 (function(G){
 const zones=['雨の七番街','高架線','冷却プラント','夜行ホーム','終着ゲート'];
-const key='night-street.last-train.1';
-if(typeof module!=='undefined'&&module.exports)require('./skyway.js');
-function create(practice=false){
+
+if(typeof module!=='undefined'&&module.exports){require('./skyway.js');require('./encounter.js');}
+function create(practice=false,classic=false){
+ const gate=practice==='gate';
+ const key=classic?'night-street.last-train.1':'night-street.last-train.2';
  const s=ZankoSim.create(), guard=s.enemies.at(-1);
  for(const e of s.enemies){
    e.maxHp=e.hp=e===guard?24:e.type==='heavy'?8:e.type==='turret'?3:2;
@@ -14,8 +16,14 @@ function create(practice=false){
  const target=s.goal.x; s.goal.x=Infinity;
  let best=null;
  try{best=JSON.parse(localStorage.getItem(key));}catch(_){}
- Object.assign(s,{guard,target,chain:0,peak:0,count:0,life:0,clock:0,started:false,sector:0,zones,best,record:false});
- Skyway.setup(s,practice);
+ Object.assign(s,{guard,key,classic,gate,target,chain:0,peak:0,count:0,life:0,clock:0,started:false,sector:0,zones,best,record:false});
+ Skyway.setup(s,!!practice&&!gate);
+ if(!classic)Encounter.setup(s,gate);
+ else if(gate){
+   const c=s.checks[3];s.p.x=c.x;s.p.y=c.y;s.spawn={x:c.x,y:c.y};
+   s.checks.forEach(a=>a.on=true);s.sector=4;s.best=null;
+   s.enemies.forEach(e=>{if(!e.boss)e.dead=true;});
+ }
  return s;
 }
 function step(s,i){
@@ -25,7 +33,8 @@ function step(s,i){
  if(s.life>0&&!--s.life)s.chain=0;
  const b=s.guard,p=s.p;
  // The warden commits to the marked direction after a wind-up. Jump, cut the pulse or hit first.
- if(!b.dead&&!s.hitstop&&!p.dead&&Math.abs(p.x-b.x)<245){
+ if(!s.classic)Encounter.before(s);
+ else if(!b.dead&&!s.hitstop&&!p.dead&&Math.abs(p.x-b.x)<245){
    b.cool--; if(b.cool===30){b.aim=p.x<b.x?-1:1;s.events.push({t:'comm'});}
    if(b.cool<=0){
      if(!b.stun){
@@ -46,6 +55,7 @@ function step(s,i){
  Skyway.before(s);
  ZankoSim.step(s,i);
  Skyway.after(s,oldY,oldFrame);
+ if(!s.classic)Encounter.after(s,oldFrame);
  // A high jump can pass above the old checkpoint's 40-unit sensor.
  for(const c of s.checks)if(!c.on&&!p.dead&&p.x>=c.x){
    c.on=true;s.spawn={x:c.x,y:c.y};p.hp=s.C.HP;s.events.push({t:'check',x:c.x,y:c.y});
@@ -55,9 +65,9 @@ function step(s,i){
    if(e.t==='kill'){s.count++;s.life=150;s.peak=Math.max(s.peak,++s.chain);}
    if(e.t==='hit'||e.t==='cut'){if(s.chain)s.life=150;}
    if(e.t==='check')s.sector=Math.max(s.sector,s.checks.findIndex(c=>c.x===e.x)+1);
-   if(e.t==='respawn'&&s.spawn.x>6000&&!b.dead){b.x=b.sx;b.cool=80;b.rush=0;}
-   if(e.t==='clear'&&!s.sky.practice&&(!s.best||s.clock<s.best)){
-     s.best=s.clock;s.record=true;try{localStorage.setItem(key,JSON.stringify(s.clock));}catch(_){}
+   if(s.classic&&e.t==='respawn'&&s.spawn.x>6000&&!b.dead){b.x=b.sx;b.cool=80;b.rush=0;}
+   if(e.t==='clear'&&!s.gate&&!s.sky.practice&&(!s.best||s.clock<s.best)){
+     s.best=s.clock;s.record=true;try{localStorage.setItem(s.key,JSON.stringify(s.clock));}catch(_){}
    }
  }
 }

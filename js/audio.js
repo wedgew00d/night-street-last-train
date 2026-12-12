@@ -50,6 +50,36 @@ function nz(g, dest, ftype, f0, f1, t, dur, vol, q, atk, wet) {
 function sfx(g, e, t) {
   const d = g.se, w = g.seWet, O = (type, f0, f1, dur, vol, dly, atk, wet) => osc(g, d, type, f0, f1, t + (dly || 0), dur, vol, atk, wet ? w : null), N = (ft, f0, f1, dur, vol, q, dly, atk, wet) => nz(g, d, ft, f0, f1, t + (dly || 0), dur, vol, q, atk, wet ? w : null);
   switch (e.t) {
+    case 'chirp':
+      O('triangle',1190,387,.118,.08);O('sine',900,240,.14,.08,.04);break;
+    case 'coil':
+      O('triangle',96,443,.47,.16,0,.14,true);
+      N('bandpass',330,1830,.46,.084,1.9,0,.12);break;
+    case 'lock':
+      for(const delay of [0,.066])O('sine',1440,1190,.068,.102,delay,.004,true);break;
+    case 'skid':
+      N('bandpass',3600,229,.44,.28,1.4);O('triangle',260,58,.35,.225);
+      O('sine',95,56,.31,.18);break;
+    case 'lift':
+      N('highpass',1400,4200,.51,.115,.55);O('sine',108,650,.48,.14);break;
+    case 'tune':
+      [220,330,660].forEach((v,i)=>O('triangle',v*.75,v*1.5,.54,.096,i*.067,.12,true));break;
+    case 'slam':
+      O('sine',206,49,.44,.32);N('lowpass',2190,210,.6,.46,.76);
+      N('bandpass',3700,2000,.18,.15,1,.05);break;
+    case 'pulse':O('triangle',1100,119,.27,.19);O('sine',1290,330,.19,.105,.022);break;
+    case 'parry':
+      [1180,1770,2360].forEach((v,i)=>O('sine',v*.73,v,.29,.145,i*.022,.002,true));break;
+    case 'rebound':
+      O('square',304,67,.15,.12);N('bandpass',3850,480,.3,.27,.8);
+      O('sine',798,1510,.29,.12,.06,.02,true);break;
+    case 'molt':
+      for(let i=0;i<5;i++)N('bandpass',600+i*450,390,.22,.195,1,.07*i);
+      O('sawtooth',71,135,.42,.07,0,.05,true);break;
+    case 'collapse':
+      N('lowpass',3550,180,.92,.47,.57,.04,.004,true);O('sine',170,48,.66,.34);
+      for(let i=0;i<7;i++)N('bandpass',4150-i*309,317,.18,.12,1,.071*i);
+      O('triangle',1319,164,.5,.105);break;
     case 'purge':
       N('bandpass',3800,620,.58,.125,.85,0,.023,true);
       O('sine',142,68,.31,.105);break;

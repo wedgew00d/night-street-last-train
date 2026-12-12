@@ -7,7 +7,7 @@ doc=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else here.parent/'ind
 # Use the same input sequence as the Node test, with no state edits.
 trace=subprocess.check_output(['node','play.cjs','--trace'],cwd=here,text=True)
 route=json.loads(trace.splitlines()[-1])
-assert len(route)==2437
+assert len(route)==3052
 errors=[]
 
 def settings(page,touch):
@@ -49,7 +49,7 @@ with sync_playwright() as p:
       }
       return [s.clock,s.cleared,s.guard.dead,s.checks.filter(c=>c.on).length,s.count,s.peak,s.deaths,!document.querySelector('#report').hidden];
     }""",route)
-    assert report==[2437,True,True,4,42,15,0,True],report
+    assert report==[3052,True,True,4,42,15,0,True],report
     print('PASS clear, checkpoints, boss, HUD',report,flush=True)
     browser.close()
 assert not errors,errors

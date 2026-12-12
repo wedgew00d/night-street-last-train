@@ -64,7 +64,7 @@ function track(list,look,reverse=false){
 for(const look of [null,'white']){
  const a=track(inputs,look);
  assert.equal(a.sim.cleared,true);
- assert.deepEqual([a.sim.clock,a.sim.count,a.sim.peak,a.sim.deaths],[2437,42,15,0]);
+ assert.deepEqual([a.sim.clock,a.sim.count,a.sim.peak,a.sim.deaths],[3052,42,15,0]);
  for(const e of ['dash','hit','kill','cut','jump','land'])assert(a.types.has(e));
  assert(a.frozen>0);
 }

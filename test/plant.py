@@ -14,7 +14,7 @@ with sync_playwright() as pw:
   p.on('console',lambda m:errors.append(m.text[:250]) if m.type=='error' else None)
   p.context.set_offline(True)
   p.goto(doc.as_uri()+'?manual&openExternalBrowser=1')
-  p.evaluate("localStorage.setItem('night-street.last-train.1','3100')")
+  p.evaluate("localStorage.setItem('night-street.last-train.2','3100')")
   press=p.tap if mobile else p.click
   def jump(target):
    press('#fxBtn')
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
   split=run(273,558)
   assert split[7]==532 and '上層突破' in p.inner_text('#split') and p.is_visible('#split'),split
   run(558,len(inputs))
-  assert p.evaluate("g.sim.cleared&&!g.sim.record&&localStorage.getItem('night-street.last-train.1')==='3100'")
+  assert p.evaluate("g.sim.cleared&&!g.sim.record&&localStorage.getItem('night-street.last-train.2')==='3100'")
   assert '練習' in p.inner_text('#best')
   press('#again')
   p.wait_for_function('window.__game&&__game.sim.sky.practice&&!__game.sim.cleared')

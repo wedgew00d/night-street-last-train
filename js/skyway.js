@@ -36,6 +36,7 @@ function reset(q){
 }
 function signal(s,t,x,h){s.events.push({t,x,y:top-h});}
 function before(s){
+  if(s.gate)return;
   const q=s.sky,p=s.p;
   if(s.hitstop||p.dead)return;
   if(p.x>=2856&&q.start<0&&s.started)q.start=s.clock;
@@ -65,6 +66,7 @@ function before(s){
   }
 }
 function after(s,oldY,oldFrame){
+  if(s.gate)return;
   const q=s.sky,p=s.p;
   if(oldFrame===s.frame)return;
   if(s.events.some(e=>e.t==='respawn')){

@@ -2,7 +2,7 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NIGHT STREET ／ LAST TRAIN　冷却プラントの分岐</title>
+<title>NIGHT STREET ／ LAST TRAIN　鴉羽と夜行ホームの攻防</title>
 <link rel=icon href="data:,">
 <style>
 :root{color-scheme:dark;--hi:#89f9e8;--ink:#edf4f9;--sub:#97a6bb;--rule:#29323f}
@@ -46,7 +46,7 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(orientation:landscape) and (max-height:550px){main{margin:6px auto;width:98vw}header,.hint{display:none}nav{margin:0 0 6px;justify-content:center;gap:0}nav button{padding:6px 10px;font-size:11px}#viewport{max-width:calc((100dvh - 100px)*var(--ar,1.77778))}footer{justify-content:center;gap:15px;padding:7px 0 0}#scene h2{font-size:12px;margin-top:6px}#caption{display:none}.modes button,#full{padding:5px 11px;font-size:11px}#full{height:32px}}
 #viewport.zoom img{transform-origin:0 0;transform:translate(var(--x),var(--y)) scale(3);image-rendering:pixelated}
 #viewport.pair #left{transform:translate(calc(var(--px) - 25%),var(--py)) scale(var(--pairScale))}
-#viewport.pair #right{transform:translate(calc(var(--px) + 25%),var(--py)) scale(var(--pairScale))}
+#viewport.pair #right{transform:translate(calc(var(--rx) + 25%),var(--py)) scale(var(--pairScale))}
 #viewport.pair #handle i{display:none}
 #viewport.pair #handle{opacity:.7}
 #scene{flex:1 1 300px}
@@ -59,11 +59,11 @@ footer{padding:14px 0 0;align-items:flex-start}
 @media(max-width:360px){#full{display:none}.modes button,#zoom{padding:6px 5px;font-size:11px}}
 </style>
 <main>
-<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">COOLING PLANT　/　v0.8.0</div></header>
+<header><h1>NIGHT STREET <span>LAST TRAIN</span></h1><div class="meta">KARASU  /  07　/　v0.9.0</div></header>
 <nav id="tabs" aria-label="場面を選択"></nav>
 <div id="viewport" role="slider" tabindex="0" aria-label="左右の境界を左右に動かす" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
  <img id="right" alt="今回版"><div id="before"><img id="left" alt="比較対象"></div>
- <button id="old" title="下段ルートと前回版を切り替え"></button><span id="fresh">v0.8.0</span>
+ <button id="old" title="予告と旧版を切り替え"></button><span id="fresh">v0.9.0</span>
  <span id="handle"><i><svg width="22" height="18" viewBox="0 0 22 18"><path stroke="currentColor" stroke-width="1.8" fill="none" d="m8 5-4 4 4 4m6-8 4 4-4 4"/></svg></i></span>
 </div>
 <footer>
@@ -74,7 +74,7 @@ footer{padding:14px 0 0;align-items:flex-start}
   <button id="full" aria-label="全画面" title="全画面・ダブルタップで戻る"><svg width="16" height="16" viewBox="0 0 16 16"><path stroke="currentColor" stroke-width="1.65" fill="none" d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg></button>
  </div>
 </footer>
-<p class="hint">左上で下段と v0.7.3 を切り替えます。画像をドラッグすると同じ場所を重ねて比較できます。← → で境界を動かし、スペースで左右の表示を切り替えられます。各ルートを走行して同じ地点で撮影。上層はカメラも少し上がります。</p>
+<p class="hint">左は攻撃の予告、右は対処した場面です。左上のボタンで旧版の同じ区間に切り替えられます。左右比較では境界をドラッグするか ← → で移動。スペースで片側を表示します。</p>
 </main>
 <script>
 const byId=id=>document.getElementById(id);
@@ -108,7 +108,7 @@ let classic=false,selected=0;
 const refBtn=byId('old');
 function reference(){
  const row=scenes[selected];
- const options=['下段','v0.7.3'];
+ const options=['予告','v0.8.0'];
  const label=options[+classic];
  byId('left').src=sources[row[classic?5:3]];
  byId('left').alt=label+' '+row[1];
@@ -118,25 +118,27 @@ function reference(){
  prev.textContent='左のみ';
 }
 refBtn.onpointerdown=refBtn.onkeydown=e=>e.stopPropagation();
-refBtn.onclick=()=>{classic=!classic;reference()};
+refBtn.onclick=()=>{classic=!classic;show(selected)};
 function show(i){
  selected=i;
  const [short,label,cap,a,b]=scenes[i];
  const ratio=16/9;
 
  // Centre the zoom on the same part of the character on each side.
- const x=.486,y=[.45,.49,.45,.393,.443,.45][i];
+ const x=[.64,.58,.55,.482,.54,.58][i],y=[.55,.578,.593,.497,.57,.55][i];
  v.style.setProperty('--x',(50-300*x)+'%');
  v.style.setProperty('--y',(50-300*y)+'%');
- const scale=[1.28,1.25,1.15,1.12,1.27,1.3][i];
- const px=x,py=[.493,.51,.49,.45,.493,.48][i];
+ const scale=[1.1,1.32,1.04,1.1,1.22,1.13][i];
+ const px=classic?[.64,.59,.615,.58,.53,.53][i]:x,py=[.515,.535,.51,.48,.544,.513][i];
  v.style.setProperty('--pairScale',scale);
  v.style.setProperty('--px',(50-100*scale*px)+'%');
+ const rightCenter=[.534,.536,.458,.463,.53,.573][i];
+ v.style.setProperty('--rx',(50-100*scale*rightCenter)+'%');
  v.style.setProperty('--py',(50-100*scale*py)+'%');
  v.style.setProperty('--ar',ratio);v.style.aspectRatio=ratio+'';
  reference();byId('right').src=sources[b];
- byId('right').alt='上層 '+label;
- byId('fresh').textContent='上層';
+ byId('right').alt='対処 '+label;
+ byId('fresh').textContent='対処';
  next.textContent='右のみ';
  byId('heading').textContent=label;byId('caption').textContent=cap;
  for(const [j,t] of Array.from(byId('tabs').children).entries())t.setAttribute('aria-pressed',j===i);

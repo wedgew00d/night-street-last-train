@@ -2,12 +2,13 @@
 // 1コマの流れ：影 → 床に映す絵（舞台を上下に返して撮る）→ 舞台（低解像度＋奥行き）→ 霧と光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成。
 (function () {
 'use strict';
-const VERSION = 'v0.8.0';
+const VERSION = 'v0.9.0';
 const Z = ZankoSim, C = Z.C, T = Z.T, AU = window.ZankoAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c'), R = Hero.R;
-const practice=new URLSearchParams(location.search).get('practice')==='plant';
-const sim = TrainRun.create(practice);
+const params=new URLSearchParams(location.search),classic=params.get('combat')==='classic';
+const gate=params.get('practice')==='gate',plant=params.get('practice')==='plant',practice=plant||gate;
+const sim = TrainRun.create(gate?'gate':plant,classic);
 const GROUNDY = sim.L.GY * T, WORLD = sim.L.W * T;
 const A = Hero.mkActor(1, 0); A.lastX = sim.p.x; Hero.actorStep(A, sim);
 
@@ -196,7 +197,9 @@ const say=(id,text,face=null)=>{if(!hiddenUI)hud.say(id,'op',face,[text]);};
 function story(){
  if(!practice&&sim.p.x>768)say('jump','黄色い矢印で跳んで！');
  if(sim.p.x>2890&&sim.p.x<3150)say('factory','青緑の矢印でダッシュジャンプ。上層の搬送台に乗れるよ。','serious');
- if(sim.p.x>5860)say('last','終着ゲートの番人よ。警告が出たら跳んで。','worry');
+ if(!classic&&sim.p.x>=4710&&sim.p.x<5030)say('ram','赤い矢印が点いたら、正面からダッシュ斬り！','serious');
+ if(sim.p.x>5860&&sim.p.x<6155)say('last',classic?'終着ゲートの番人よ。警告が出たら跳んで。':'赤い矢印は跳んで。桃色の光弾は斬って返せるよ。','worry');
+ if(!classic&&sim.p.x>=6155&&hud.line?.text?.includes('赤い矢印'))hud.line=null;
  if(sim.guard.dead)say('clear','ゲート解放。右のホームへ急いで！','smile');
 }
 function onEvent(e) {
@@ -204,6 +207,11 @@ function onEvent(e) {
   else if (e.t === 'hit') { hitL.color.set(0x9fe8ff); hitL.position.set(e.x, GROUNDY - e.y, 8); hitI = e.heavy ? 2.3 : 1.5; }
   else if (e.t === 'kill') { hitL.color.set(0xffa040); hitL.position.set(e.x, GROUNDY - e.y, 8); hitI = 1.85; }
   else if(e.t==='hurt')hud.hurt();
+  else if(e.t==='slam'||e.t==='collapse'||e.t==='rebound'){
+    hitL.color.set(e.t==='rebound'?0x43eaff:0xff581b);
+    hitL.position.set(e.x,GROUNDY-e.y,9);hitI=e.t==='collapse'?3.6:2.22;
+    R.shake=Math.max(R.shake||0,e.t==='collapse'?3.2:1.7);
+  }
   else if(e.t==='heal'||e.t==='check'){hitL.color.set(0x87ffdb);hitL.position.set(e.x,24,8);hitI=1.6;}
   else if(e.t==='switch'){unlocked=true;say('open','あの店、まだ灯りがつくんだね。','smile');}
   else if(e.t==='clear'){finish();}
@@ -224,7 +232,9 @@ function tick() {
   for (const e of sim.events) { splinters.event(e); current.dispatch(e,sim.p,A); onEvent(e); if (AU && e.t !== 'talk') try { AU.event(e); } catch (_) { } }
   sim.events.length = 0; Hero.actorStep(A, sim); Hero.fxStep();
   splinters.step(sim.p);current.step(sim.p,A);
-  const p = sim.p, tx = p.x + p.face * W * 0.07; cam.x += (tx - cam.x) * 0.12;
+  const p=sim.p,b=sim.guard;
+  const duel=!classic&&!b.dead&&p.x>6110;
+  const tx=duel?p.x+clamp((b.x-p.x)*.46,-W*.31,W*.31):p.x+p.face*W*.07; cam.x += (tx - cam.x) * 0.12;
   cam.x=clamp(cam.x,W/2+6,WORLD-W/2-6);
   // Leave room above the saber at the top of a jump. Settle into one
   // height per lane rather than following the arc of every jump.
@@ -239,7 +249,7 @@ function update() {
   const o = current.sprite(A,sim,on,detailed?skin.paint:null);
   F.setHero(o, GROUNDY);
   foot.position.x = sim.p.x;foot.position.y=sim.L.floor(sim.p.x)+.33; foot.material.opacity = 0.5 * clamp(1 - (GROUNDY - sim.p.y-foot.position.y) / 70, 0, 1); foot.visible = !sim.p.dead;
-  ACT.update(GROUNDY, tSec);splinters.draw(on);current.draw(A,sim.p,on,detailed);
+  ACT.update(GROUNDY,tSec,on);splinters.draw(on);current.draw(A,sim.p,on,detailed);
   hitI *= 0.76; hitL.intensity = hitI < 0.02 ? 0 : hitI*(on("impact")?.61:1);
   S.shutter.position.y+=(Number(unlocked)*65-S.shutter.position.y)*.07;
   S.louvre.position.y=S.shutter.position.y;
@@ -247,7 +257,7 @@ function update() {
   // 調べる案内（近くに物があるとき）
   { const th = !sim.p.act && !sim.p.dead ? sim.near : null, q = th ? THINGS[th.x] : null; hud.prompt = q ? { x: th.x, y: q.y, D: q.D, key: isTouch ? '調' : 'E', text: q.text } : null;
     if (!!q !== nearWas) { nearWas = !!q; document.body.classList.toggle('near', nearWas); measureButtons(); } }
-  hud.bars = sim.enemies.filter(e => !e.dead&&e.maxHp>3&&Math.abs(e.x-cam.x)<W*.6).map(e => ({ x: e.x, y: GROUNDY-e.y+e.h+8, D: 0, w:e.boss?45:14, v: e.hp / e.maxHp, flash: e.flash > 0 ? e.flash / 8 : 0 }));     // 敵や障害物の体力（足すときは、ここに並べる）
+  hud.bars = sim.enemies.filter(e => (classic||!e.boss)&&!e.dead&&e.maxHp>3&&Math.abs(e.x-cam.x)<W*.6).map(e => ({ x: e.x, y: GROUNDY-e.y+e.h+8, D: 0, w:e.boss?45:14, v: e.hp / e.maxHp, flash: e.flash > 0 ? e.flash / 8 : 0 }));     // 敵や障害物の体力（足すときは、ここに並べる）
   hud.hp = Math.max(0, sim.p.hp); hud.hpMax = C.HP; hud.glow = on('hud');
   // 刃の光
   const L = o.light, bl = S.blade.l; const want = L ? L.pow * .79 : 0; bladeI += (want - bladeI) * (want > bladeI ? 0.7 : 0.35);
@@ -441,11 +451,27 @@ function display(){
  const line=sim.sky;
  if(line.on>=0)$('district').textContent=line.on===1?'03   /   搬送台':'03   /   上層通路';
  if(practice)$('district').textContent+='  •  練習';
+ else if(classic)$('district').textContent+='  •  旧版';
  $('split').hidden=!line.flashes;
  if(line.flashes)$('split').textContent=(line.clear?'上層突破':line.split?'冷却プラント':'')+'    '+fmt(line.split);
  $('chain').textContent=sim.chain>1?'× '+String(sim.chain).padStart(2,'0')+'  CHAIN':'';
  $('chain').style.opacity=Math.min(1,sim.life/25);
- $('warning').hidden=!(sim.guard.cool<=30&&sim.guard.cool>=0&&!sim.guard.dead&&Math.abs(sim.p.x-sim.guard.x)<245);
+ const q=sim.duel,b=sim.guard,panel=$('enemyPanel');
+ panel.hidden=classic||b.dead||q.mode==='idle'||sim.p.dead;
+ if(!panel.hidden){
+   const [attack,help,color]=Encounter.attacks[q.mode];
+   const second=q.phase===2;
+   const warm=q.mode==='wind';
+   const label=warm&&q.repeat?'折り返し':attack;
+   const cue=label+'　<em>'+help+'</em>';
+   if(panel.dataset.cue!==cue){
+     panel.dataset.cue=cue;$('cue').innerHTML=cue;
+     panel.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
+     $('enemyPhase').textContent=second?'PHASE  II':'PHASE  I';
+   }
+   $('enemyHp').style.transform='scaleX('+Math.max(0,b.hp/b.maxHp)+')';
+ }
+ $('warning').hidden=!(classic&&sim.guard.cool<=30&&sim.guard.cool>=0&&!sim.guard.dead&&Math.abs(sim.p.x-sim.guard.x)<245);
  $('bar').classList.toggle('fade',sim.clock>115);
  $('vital').style.setProperty('--value',Math.max(0,sim.p.hp)*6.25+'%');
  $('vital').classList.toggle('low',sim.p.hp<5);
@@ -456,7 +482,7 @@ function finish(){
  $('results').replaceChildren(...[fmt(sim.clock),sim.count+' 撃破',sim.peak+' CHAIN',sim.deaths+' ミス'].map(text=>{
    const item=document.createElement('span');item.textContent=text;return item;
  }));
- $('best').textContent=practice?'練習終了   /   '+(sim.sky.clear?'上層突破':'冷却プラント')+'   '+fmt(sim.sky.split):(sim.record?'NEW BEST   ':'BEST   ')+fmt(sim.best);
+ $('best').textContent=gate?'終着ゲート練習   /   '+fmt(sim.clock):plant?'練習終了   /   '+(sim.sky.clear?'上層突破':'冷却プラント')+'   '+fmt(sim.sky.split):(sim.record?'NEW BEST   ':'BEST   ')+fmt(sim.best);
  document.body.classList.add('ended');releaseAll();
 }
 function pause(on){
@@ -473,19 +499,27 @@ $('quality').onclick=()=>{quality=quality%3+1;alloc();qualityUI();info();};
 function qualityUI(){ $('quality').textContent='描画　'+['','軽量 1×','標準 2×','精細 3×'][quality];}
 $('replayRail').onclick=()=>{Express.reset(S.rail);pause(false);};
 $('resume').onclick=()=>pause(false);
-function restart(training){
+function restart(training,switchEdition=false){
  const url=new URL(location.href);
- if(training)url.searchParams.set('practice','plant');
+ if(training)url.searchParams.set('practice',training);
  else url.searchParams.delete('practice');
+ if(switchEdition){
+   if(classic)url.searchParams.delete('combat');else url.searchParams.set('combat','classic');
+ }
+ if(A.look==='white')url.searchParams.set('hero','white');else url.searchParams.delete('hero');
  if(url.href===location.href)location.reload();else location.assign(url.href);
 }
-$('plant').textContent=practice?'プラント練習をやり直す':'冷却プラントから練習';
-$('plant').onclick=()=>restart(true);
+$('gate').textContent=gate?'ゲート練習をやり直す':'終着ゲートから練習';
+$('gate').onclick=()=>restart('gate');
+$('edition').textContent=classic?'敵　旧版 v0.8.0　→ 鴉羽':'敵　鴉羽 v0.9　→ 旧版';
+$('edition').onclick=()=>restart(gate?'gate':plant?'plant':false,true);
+$('plant').textContent=plant?'プラント練習をやり直す':'冷却プラントから練習';
+$('plant').onclick=()=>restart('plant');
 $('restart').onclick=()=>restart(false);
-$('again').onclick=()=>location.reload();
+$('again').onclick=()=>restart(gate?'gate':plant?'plant':false);
 function hide(v){hiddenUI=v;document.body.classList.toggle('clean',v);}
 addEventListener('keydown',e=>{
- if(sim.cleared&&e.code==='Enter'){location.reload();return;}
+ if(sim.cleared&&e.code==='Enter'){restart(gate?'gate':plant?'plant':false);return;}
  if(e.code==='Escape'&&(!hud.panel||paused)){pause(!paused);e.stopImmediatePropagation();return;}
  if(e.code==='KeyM')setTimeout(soundUI,0);
  if(e.code==='KeyU')hide(!hiddenUI);

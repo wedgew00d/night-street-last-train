@@ -2,7 +2,8 @@
 'use strict';
 function build(T,S,sim){
  const {box,bake,bar}=S,iron=0x58667d,armor=0xbcbec5,dark=0x20202f,hot=0xff4227,shell=0xd56034;
- const list=sim.enemies.map(e=>{
+ const karasu=sim.classic?null:Karasu.build(T,S,sim);
+ const list=sim.enemies.filter(e=>sim.classic||(!e.boss&&!e.role)).map(e=>{
   const heavy=e.type==='heavy',boss=e.boss,top=heavy?27:12;
   if(heavy){
    box(0,17,0,16,15,11,iron,7);
@@ -48,7 +49,8 @@ function build(T,S,sim){
   box(0,0,0,7,4,4,hot,2);box(0,0,-2,4,2,2,0xffd89e,2.7);
   return bake(true,false);
  });
- return {list,update(Y,t){
+ return {list,update(Y,t,on){
+  if(karasu)karasu(on);
   for(const {m,e} of list){
    m.userData.hide=e.dead;
    if(e.dead)continue;
@@ -69,7 +71,7 @@ function build(T,S,sim){
     ib.needsUpdate=true;
    }
   }
-  shots.forEach((m,i)=>{const q=sim.bullets[i];m.userData.hide=!q;if(q)m.position.set(q.x,Y-q.y,2);});
+  shots.forEach((m,i)=>{const q=sim.bullets[i];m.userData.hide=!q||!!q.gate;if(q)m.position.set(q.x,Y-q.y,2);});
  }};
 }
 G.Actors={build};

@@ -50,7 +50,7 @@ function replay(look,inputs,clear){
     assert.equal(snapshot,JSON.stringify([p,game.clock,actor.pose,actor.pony,actor.tailA,actor.tailB]));
   }
   if(clear){
-    assert.deepEqual([game.cleared,game.clock,game.count,game.peak,game.deaths],[true,2437,42,15,0]);
+    assert.deepEqual([game.cleared,game.clock,game.count,game.peak,game.deaths],[true,3052,42,15,0]);
   }else{
     assert(flash>0&&directions.size===2&&moves.has('charge'));
     for(const dead of [false,true]){

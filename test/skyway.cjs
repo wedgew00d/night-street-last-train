@@ -49,7 +49,7 @@ for(const [name,{s,q,events,visited}] of Object.entries(traces)){
    for(const t of ['haul','dock','chime'])assert.equal(events.filter(e=>e===t).length,1);
  }
  if(q.practice){assert(!s.record);assert.equal(s.best,null);}
- if(name==='lower')assert.deepEqual([s.clock,s.count,s.peak],[2437,42,15]);
+ if(name==='lower')assert.deepEqual([s.clock,s.count,s.peak],[3052,42,15]);
  console.log('PASS',name,'route',visited,'split',q.split,'ticks',s.clock,'kills',s.count,'chain',s.peak);
 }
 // Surface crossing must be one-way, including the frame when the sled sets off.

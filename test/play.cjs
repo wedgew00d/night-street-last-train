@@ -10,7 +10,7 @@ const actorBlock=s=>s.split('function render(')[0];
 assert.equal(hash(actorBlock(source('hero'))),'a9ef696b1958241275e5f66635fa0c007bb35593ef25ed00408d0ebaf7331f25');
 assert.equal(hash(inputBlock(source('main'))),'076578f36712510de9e60f44a6a632ffcb454c3f780b1175baa16240cf0f7780');
 const trace=process.argv.includes("--trace");
-if(!trace&&process.argv[2]){
+if(!trace&&process.argv[2]&&!process.argv[2].startsWith('--')){
   assert.equal(inputBlock(source('main')),inputBlock(source('main',process.argv[2])));
   assert.equal(actorBlock(source('hero')),actorBlock(source('hero',process.argv[2])));
 }
@@ -50,7 +50,7 @@ console.log('PASS v0.2.9 fingerprints, dash jump, air dash, charge, combo, wall 
 // Complete from the actual start, no mutation of state, teleportation or debug inputs.
 function race(){
  const route=[];
- const s=TrainRun.create();
+ const s=TrainRun.create(false,process.argv.includes("--classic"));
  let jump=0,lastJump=-60;
  for(let frame=0;frame<4800&&!s.cleared;frame++){
   const p=s.p,b=s.guard,going=p.x<6140||b.dead;
@@ -63,6 +63,7 @@ function race(){
   play(s,i);
  }
  assert.ok(s.cleared&&s.guard.dead&&s.checks.every(c=>c.on));
+ if(process.argv.includes('--classic'))assert.deepEqual([s.clock,s.count,s.peak,s.deaths],[2437,42,15,0]);
  console.log('PASS start → clear',s.clock,'ticks,',s.count,'kills,',s.peak,'chain,',s.deaths,'deaths');
  if(trace)console.log(JSON.stringify(route));
 }
